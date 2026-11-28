@@ -1,5 +1,6 @@
 node_modules
 dist
+src/config/socail-app-eslam-firebase-adminsdk-fbsvc-2d115f5557.json
 src/config/.env.development
 src/config/.env.production
 PROJECT_AUDIT.md
