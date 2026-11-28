@@ -12,11 +12,13 @@ import { ProviderEnum } from "../../common/utils/index.js"
 import {randomUUID}from"node:crypto"
 import { JwtPayloadType, tokenService } from "../../common/service/token.service.js"
 import { OAuth2Client, TokenPayload } from "google-auth-library"
+import { notificationService } from "../../common/service/notification.service.js"
 
 class AuthService{
     private readonly userRepo=new UserRepo();
     private readonly cacheService=RedisInstance;
     private client: OAuth2Client= new OAuth2Client();
+    private notificationService= notificationService
 
     constructor(){}
 
@@ -175,7 +177,7 @@ class AuthService{
     }
 
     async login(
-        inputs: { email: string; password: string },
+        inputs: { email: string; password: string,FCM:string },
         issuer = ""
     ): Promise<{ access_token: string; refresh_token: string }> {
         const user = await this.userRepo.findOne({ email: inputs.email }) as HydratedDocument<Iuser> | null;
@@ -186,6 +188,21 @@ class AuthService{
         const matchPass = await Compare(inputs.password, user.password);
         if (!matchPass) {
             throw new NotFoundException("email or password not valid");
+        }
+
+        await this.notificationService.sendNotifications({
+            tokens:await this.notificationService.getFCMs({userId:user._id}),
+            notification:{
+                title:"login session",
+                body:"new login"
+            }
+        })
+
+        if(inputs.FCM){
+            await this.notificationService.addFCM({
+                userId:user._id,
+                FCM: inputs.FCM
+            })
         }
 
         return tokenService.createLoginCredentials({

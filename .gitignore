@@ -3,3 +3,4 @@ dist
 src/config/.env.development
 src/config/.env.production
 PROJECT_AUDIT.md
+PROJECT_AUDIT.md

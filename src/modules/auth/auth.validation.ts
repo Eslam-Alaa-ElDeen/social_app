@@ -30,6 +30,7 @@ export const loginSchema={
     body:zod.object({
         email:generalRules.email,
         password:generalRules.password,
+        FCM:zod.string().optional()
     })
 }
 export const resendOtpSchema={

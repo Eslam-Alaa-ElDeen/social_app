@@ -10,6 +10,8 @@ import { RedisInstance } from './DB/redis.connection';
 import { sendEmail } from './common/utils/email/sendEmail.js';
 import { emailTemplate } from './common/utils/email/email.template.js';
 import { eventEmitterEmail } from './common/events/event.email.js';
+import { log } from 'node:console';
+import { notificationService } from './common/service/notification.service.js';
 const app:express.Application=express()
 const port:number=PORT||9000;
 
@@ -32,6 +34,12 @@ export const bootstrap=async()=>{
     app.use("/follow",followRouter)
     app.use("/uploads",express.static("./uploads"))
 
+    app.post("/send-notification",async(req:express.Request,res:express.Response,next:express.NextFunction)=>{
+        const token=req.body.token
+        console.log({token})
+        await notificationService.sendNotification({token,notification:{body:"mohamed salah 3mk",title:"fantasy"}})
+        return res.status(200).json({message:"done"})
+    })
 
     app.listen(port,()=>{
         console.log("app is listen on port ",port);
