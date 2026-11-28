@@ -1,5 +1,5 @@
 import mongoose, { HydratedDocument } from "mongoose";
-import { GenderEnum, RoleEnum, ProviderEnum, ProfileStatus} from "../../common/utils/enum";
+import { GenderEnum, RoleEnum, ProviderEnum, ProfileStatus, AccountStatusEnum} from "../../common/utils/enum";
 import { Iuser } from "../../common/interface/index";
 import { SALT } from "../../config/config.service";
 import { Hash } from "../../common/security/hash.security";
@@ -65,7 +65,13 @@ const userSchema = new mongoose.Schema<Iuser>(
         type:String,
         enum:ProfileStatus,
         default:ProfileStatus.public
-    }
+    },
+    status:{
+        type:String,
+        enum:AccountStatusEnum,
+        default:AccountStatusEnum.active
+    },
+    changeStatusAt:Date
     },
     {
         timestamps: true,
@@ -80,40 +86,47 @@ userSchema.pre("save",async function(this:HydratedDocument< Iuser & {is_new:bool
         this.password=await Hash(this.password, SALT)
     if(this.modifiedPaths().includes("phone"))
         this.phone= await Encrypt(this.phone)
+
+    if (this.isModified("fName") || this.isModified("lName")) {
+        this.fullName = `${this.fName ?? ""} ${this.lName ?? ""}`.trim();
+    }
 })
 
-userSchema.pre(["find","findOne"],async function(){
-    const query:any=this.getQuery
-    const {paranoid,...rest}=query;
-    if(paranoid){
-        this.setQuery({...rest})
-    }else{
-        this.setQuery({...rest,isDeleted:{$exists:false}})  //paranoid :false or we don't send it
+userSchema.pre(["find","findOne","countDocuments"],async function(){ //findById converted to findOne
+    const query:any=this.getFilter();
+    if(query.paranoid!=false){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
     }
 })
 
 userSchema.pre(["updateOne","updateMany","findOneAndUpdate"],async function(){
-    const query:any=this.getQuery
-    const {paranoid,...rest}=query;
-    if(paranoid){
-        this.setQuery({...rest})
-    }else{
-        this.setQuery({...rest,isDeleted:{$exists:false}})  //paranoid :false or we don't send it
+    const query:any=this.getFilter();
+    const update=this.getUpdate() as HydratedDocument<Iuser>
+    
+    if(update.status==AccountStatusEnum.active){
+        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
+    }else if (update.status==AccountStatusEnum.archive){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
     }
+
+    if(!update.status && query.paranoid!=false){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
+    }
+
+    this.setUpdate({
+        ...this.getUpdate(),
+        ...(update.status?{changeStatusAt:new Date()}:{})
+    })
+})
+userSchema.pre(["deleteOne","deleteMany","findOneAndDelete"],async function(){
+    const query:any=this.getFilter();
+
+    if(!query.force){
+        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
+    }
+
 })
 
-userSchema.post("save",async function(){
-    const that=this as HydratedDocument< Iuser & {is_new:boolean}>;
-    // authService.sendEmailOTP()
-    console.log({post:that.is_new});
-    console.log("email sent successfully");
-})
-
-userSchema.pre("save", function () {
-    if (this.isModified("fName") || this.isModified("lName")) {
-        this.fullName = `${this.fName} ${this.lName}`.trim();
-    }
-});
 
 export const userModel =
     mongoose.models.User || mongoose.model<Iuser>("User", userSchema);

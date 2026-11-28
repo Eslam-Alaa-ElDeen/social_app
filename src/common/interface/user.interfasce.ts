@@ -1,4 +1,4 @@
-import { ProviderEnum } from "../utils/enum/db.enum.js";
+import { AccountStatusEnum, ProviderEnum } from "../utils/enum/db.enum.js";
 import { GenderEnum, ProfileStatus, RoleEnum } from "../utils/index.js";
 
 export interface Iuser {
@@ -15,5 +15,7 @@ export interface Iuser {
     changeCredentialTime:Date;
     image?:string;
     fullName:string;
-    profileStatus:ProfileStatus
+    profileStatus:ProfileStatus;
+    status:AccountStatusEnum;
+    changeStatusAt?:Date;
 }
