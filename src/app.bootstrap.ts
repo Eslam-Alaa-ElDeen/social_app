@@ -3,14 +3,10 @@ import { connectionDB } from './DB/connection.db';
 import cors from "cors"
 import{rateLimit}from "express-rate-limit"
 import { globalError } from './middleware/error.middleware';
-import { authRouter, followRouter, userRouter } from './modules/index';
+import { authRouter, followRouter, postRouter, userRouter } from './modules/index';
 import { AppException } from './common/exception';
 import {PORT } from './config/config.service';
 import { RedisInstance } from './DB/redis.connection';
-import { sendEmail } from './common/utils/email/sendEmail.js';
-import { emailTemplate } from './common/utils/email/email.template.js';
-import { eventEmitterEmail } from './common/events/event.email.js';
-import { log } from 'node:console';
 import { notificationService } from './common/service/notification.service.js';
 const app:express.Application=express()
 const port:number=PORT||9000;
@@ -32,6 +28,7 @@ export const bootstrap=async()=>{
     app.use("/auth",authRouter)
     app.use("/user",userRouter)
     app.use("/follow",followRouter)
+    app.use("/post",postRouter)
     app.use("/uploads",express.static("./uploads"))
 
     app.post("/send-notification",async(req:express.Request,res:express.Response,next:express.NextFunction)=>{

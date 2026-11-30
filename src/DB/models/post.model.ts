@@ -1,0 +1,72 @@
+import mongoose from "mongoose";
+import { Ipost, Ireactions } from "../../common/interface";
+import { PrivacyEnum, ReactionEnum } from "../../common/utils/index.js";
+
+const reactionSchema = new mongoose.Schema<Ireactions>(
+    {
+        createdBy: {
+            type: mongoose.Types.ObjectId,
+            ref: "User",
+            required: true,
+        },
+        reaction: {
+            type: String,
+            enum: ReactionEnum,
+            required: true,
+        }
+    }
+);
+
+
+const postSchema = new mongoose.Schema<Ipost>(
+    {
+        author: {
+            type: mongoose.Types.ObjectId,
+            ref: "User",
+            required: true,
+        },
+        content:{
+            type:String,
+            max:800,
+            min:5,
+            required:function(this){
+                return !this?.attachment?.length
+            }
+        },
+        attachment:[String],
+        mentions:{
+            type:[mongoose.Types.ObjectId],
+            ref:"User",
+            default:[]
+        },
+        reactions:[reactionSchema],
+        privacy:{
+            type:String,
+            enum:PrivacyEnum,
+            default:PrivacyEnum.public
+        },
+        sharedBy:{
+            type:[mongoose.Types.ObjectId] ,
+        },
+        allowShare:{
+            type: Boolean,
+            default: true
+        },
+        folderId:{
+            type:Number,
+            required:true
+        }
+        
+
+    },
+    {
+        timestamps: true,
+        strict: true,
+        strictQuery: true,
+    }
+);
+
+
+
+export const postModel =
+    mongoose.models.Post || mongoose.model<Ipost>("Post", postSchema);

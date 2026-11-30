@@ -98,6 +98,10 @@ export abstract class MainRepo<T> {
         return await this.model.findOneAndDelete(filter);
     };
     findOneAndUpdate = async (filter:  QueryFilter<T> = {},data: Partial<T>):Promise<HydratedDocument<T> |undefined|null> => {
+        if(Array.isArray(data)){
+            data.push({$set:{__v:{$add:["$__v",1]}}})
+            return await this.model.findOneAndUpdate(filter,data,{updatePipeline:true,returnDocument:"after"});
+        }
         return await this.model.findOneAndUpdate(filter,data);
     };
 
