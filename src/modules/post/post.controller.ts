@@ -98,7 +98,7 @@ router.post(
             res: express.Response,
             next: express.NextFunction
         ) => {
-            const data=await postService.addReact(req.body.reaction as ReactionEnum,req.user as HydratedDocument<Iuser>,req.params.postId as string)
+            const data=await postService.react(req.body.reaction as ReactionEnum,req.user as HydratedDocument<Iuser>,req.params.postId as string)
             return {
                 status: 201,
                 message: true,

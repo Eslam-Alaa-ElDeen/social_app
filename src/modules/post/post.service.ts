@@ -210,6 +210,97 @@ class PostService {
             return { dataInfo, data};
     }
 
+    async react(
+        reaction: string,
+        user: HydratedDocument<Iuser>,
+        postId: string
+    ) {
+        const post = await this.postRepo.findOneAndUpdate(
+            {
+                _id: postId,
+                ...(await this.getPrivacy(user)),
+            },
+            [
+                {
+                    $set: {
+                        reactions: {
+                            $let: {
+                                vars: {
+                                    userReactions: {
+                                        $filter: {
+                                            input: { $ifNull: ["$reactions", []] },
+                                            as: "item",
+                                            cond: { $eq: ["$$item.createdBy", user._id] },
+                                        },
+                                    },
+                                },
+                                in: {
+                                    $cond: [
+                                        { $gt: [{ $size: "$$userReactions" }, 0] },
+                                        // if true then check
+                                        {
+                                            $cond: [
+                                                { $eq: [{ $first: "$$userReactions.reaction" }, reaction] },
+                                                // if same reaction then delete
+                                                {
+                                                    $filter: {
+                                                        input: { $ifNull: ["$reactions", []] },
+                                                        as: "item",
+                                                        cond: { $ne: ["$$item.createdBy", user._id] },
+                                                    },
+                                                },
+                                                // if not the same then change
+                                                {
+                                                    $map: {
+                                                        input: { $ifNull: ["$reactions", []] },
+                                                        as: "item",
+                                                        in: {
+                                                            $cond: [
+                                                                { $eq: ["$$item.createdBy", user._id] },
+                                                                {
+                                                                    $mergeObjects: [
+                                                                        "$$item",
+                                                                        {
+                                                                            reaction,
+                                                                            updatedAt: "$$NOW",
+                                                                        },
+                                                                    ],
+                                                                },
+                                                                "$$item",
+                                                            ],
+                                                        },
+                                                    },
+                                                },
+                                            ],
+                                        },
+                                        // if not then add
+                                        {
+                                            $concatArrays: [
+                                                { $ifNull: ["$reactions", []] },
+                                                [
+                                                    {
+                                                        createdBy: user._id,
+                                                        reaction,
+                                                        updatedAt: "$$NOW",
+                                                        createdAt: "$$NOW",
+                                                    },
+                                                ],
+                                            ],
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                },
+            ] as any
+        );
+
+        if (!post) {
+            throw new NotFoundException("Fail to find this post");
+        }
+        return post;
+    }
 
 }
 
