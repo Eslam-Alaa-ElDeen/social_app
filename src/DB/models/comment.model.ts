@@ -30,7 +30,7 @@ const commentSchema = new mongoose.Schema<Icomment>(
             ref:"Post",
             required:true
         },
-        replayCommentId:{
+        replyCommentId:{
             type:mongoose.Types.ObjectId,
             ref:"Comment"
         },
@@ -45,7 +45,12 @@ const commentSchema = new mongoose.Schema<Icomment>(
     }
 );
 
-
+commentSchema.virtual("replies",{
+    localField:"_id",
+    foreignField:"commentId",
+    ref:"Comment",
+    justOne:true
+})
 
 export const commentModel =
     mongoose.models.Comment || mongoose.model<Icomment>("Comment", commentSchema);

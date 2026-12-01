@@ -13,7 +13,7 @@ export interface Icomment {
     author:mongoose.Types.ObjectId |string;
     reactions?:Ireactions[];
     postId:mongoose.Types.ObjectId,
-    replayCommentId?:mongoose.Types.ObjectId,
+    replyCommentId?:mongoose.Types.ObjectId,
     createdAt: Date;
     updatedAt: Date;
 }

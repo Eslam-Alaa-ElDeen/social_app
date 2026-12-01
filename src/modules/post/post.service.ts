@@ -202,7 +202,12 @@ class PostService {
                     search:search?.trim() || "",
                     searchField:"content",
                     sort:parseSort(sort),
-                    populate:[{path:"comments"}]
+                    populate:[
+                                {
+                                    path: "comments",
+                                    populate: { path: "replies" },
+                                },
+                            ]
                 }
             )
             return { dataInfo, data};

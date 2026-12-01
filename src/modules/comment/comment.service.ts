@@ -65,6 +65,61 @@ class CommentService {
                         assetsId,
                         content,
                         postId,
+                        mentions
+                    },
+                });
+                return comment;
+            } catch (err) {
+                if (attachments?.length) {
+                    await this.cloudService.deleteAssets?.({Keys:attachments}).catch(() => null);
+                }
+                throw err;
+            }
+    }
+
+    async reply(
+            { replyCommentId,content, postId ,mentions}: Partial<Icomment>,
+            user: HydratedDocument<Iuser>,
+            files: Express.Multer.File[]
+        ) {
+            const parentComment=await this.commentRepo.findOne({
+                _id:replyCommentId
+            },{
+                populate:[{path:"postId",match:{...(await this.postService.getPrivacy(user))}}]
+            })
+
+            if(!parentComment?.postId || parentComment.postId.toString() !== postId?.toString()){
+                throw new NotFoundException("Fail to find matching comment")
+            }
+            if (!files?.length && !content?.trim()?.length) {
+                throw new BadRequestException("Must send at least one of attachment or content");
+            }
+
+            if(
+                mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).data.length!=mentions.length
+            ){
+                throw new NotFoundException("some of mentioned accounts not founded")
+            }
+
+            const assetsId = createOTP();
+            let attachments: string[] = [];
+            if (files?.length) {
+                attachments = await this.cloudService.uploadAssets({
+                    files,
+                    path: `Post/${postId!.toString()}/Comment/${parentComment.assetsId}`,
+                });
+            }
+
+            try {
+                const comment = await this.commentRepo.createOne({
+                    data: {
+                        attachment: attachments,
+                        author: user._id,
+                        assetsId,
+                        content,
+                        postId,
+                        replyCommentId,
+                        mentions
                     },
                 });
                 return comment;

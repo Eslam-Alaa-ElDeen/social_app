@@ -6,7 +6,7 @@ import { Validation } from "../../middleware/validation.middleware";
 import CommentService from "./comment.service";
 import { HydratedDocument } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce";
-import { createCommentSchema} from "./comment.validation";
+import { createCommentSchema, replyCommentSchema} from "./comment.validation";
 import { fileTypeValidation, localFileUpload } from "../../common/utils/multer/local.multer.js";
 
 const Router=express.Router;
@@ -34,6 +34,32 @@ router.post(
             next: express.NextFunction
         ) => {
             const data=await CommentService.create(req.body,req.user as HydratedDocument<Iuser>,req.files as Express.Multer.File[])
+            return {
+                status: 201,
+                message: true,
+                data
+            };
+        }
+    )
+);
+
+router.post(
+    "/reply",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    uploadMiddleware({
+            multerMiddleware:localFileUpload({}).array("attachment"),
+            validation:fileTypeValidation.image,
+            customPath:"Comment"
+    }),
+    Validation(replyCommentSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await CommentService.reply(req.body,req.user as HydratedDocument<Iuser>,req.files as Express.Multer.File[])
             return {
                 status: 201,
                 message: true,
