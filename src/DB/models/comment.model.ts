@@ -1,0 +1,51 @@
+import mongoose from "mongoose";
+import { reactionSchema } from "./post.model.js";
+import { Icomment } from "../../common/interface/comment.interface.js";
+
+
+const commentSchema = new mongoose.Schema<Icomment>(
+    {
+        author: {
+            type: mongoose.Types.ObjectId,
+            ref: "User",
+            required: true,
+        },
+        content:{
+            type:String,
+            maxLength:800,
+            minLength:5,
+            required:function(this){
+                return !this?.attachment?.length
+            }
+        },
+        attachment:[String],
+        mentions:{
+            type:[mongoose.Types.ObjectId],
+            ref:"User",
+            default:[]
+        },
+        reactions:[reactionSchema],
+        postId:{
+            type:mongoose.Types.ObjectId,
+            ref:"Post",
+            required:true
+        },
+        replayCommentId:{
+            type:mongoose.Types.ObjectId,
+            ref:"Comment"
+        },
+        assetsId:{
+            type:String
+        }
+    },
+    {
+        timestamps: true,
+        strict: true,
+        strictQuery: true,
+    }
+);
+
+
+
+export const commentModel =
+    mongoose.models.Comment || mongoose.model<Icomment>("Comment", commentSchema);

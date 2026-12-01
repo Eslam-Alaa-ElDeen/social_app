@@ -23,7 +23,7 @@ class PostService {
     private readonly cloudService: CloudService = cloudInstance;
     constructor() {}
 
-    private async getPrivacy(user:HydratedDocument<Iuser>){
+    async getPrivacy(user:HydratedDocument<Iuser>){
         const followingList=await this.followRepo.find({
             followerId:user._id,
             status:FollowStatus.accepted
@@ -54,7 +54,7 @@ class PostService {
         user:HydratedDocument<Iuser>,
         files:Express.Multer.File[]
     ){
-        if(!files?.length && content?.length){
+        if(!files?.length && !content?.length){
             throw new BadRequestException("Must send at least one of attachment or content")
         }
 
@@ -194,8 +194,6 @@ class PostService {
             {page?:string,limit?:string,search?:string,populate?:any,sort?:string},
             user:HydratedDocument<Iuser>
         ){
-
-
             const { dataInfo, data } = await this.postRepo.find(
                     await this.getPrivacy(user),
                 {
@@ -204,7 +202,7 @@ class PostService {
                     search:search?.trim() || "",
                     searchField:"content",
                     sort:parseSort(sort),
-                    populate
+                    populate:[{path:"comments"}]
                 }
             )
             return { dataInfo, data};

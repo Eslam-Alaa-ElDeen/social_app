@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { Ipost, Ireactions } from "../../common/interface";
 import { PrivacyEnum, ReactionEnum } from "../../common/utils/index.js";
 
-const reactionSchema = new mongoose.Schema<Ireactions>(
+export const reactionSchema = new mongoose.Schema<Ireactions>(
     {
         createdBy: {
             type: mongoose.Types.ObjectId,
@@ -27,8 +27,8 @@ const postSchema = new mongoose.Schema<Ipost>(
         },
         content:{
             type:String,
-            max:800,
-            min:5,
+            maxLength:8000,
+            minLength:5,
             required:function(this){
                 return !this?.attachment?.length
             }
@@ -63,9 +63,17 @@ const postSchema = new mongoose.Schema<Ipost>(
         timestamps: true,
         strict: true,
         strictQuery: true,
+        toJSON:{virtuals:true},
+        toObject:{virtuals:true}
     }
 );
 
+postSchema.virtual("comments",{
+    localField:"_id",
+    foreignField:"postId",
+    ref:"Comment",
+    justOne:true
+})
 
 
 export const postModel =
