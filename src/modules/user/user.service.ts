@@ -8,15 +8,16 @@ import {
     TokenService,
 } from "../../common/service/token.service.js";
 import { ACCESS_TOKEN_EXPIRES_IN } from "../../config/config.service.js";
-import { BadRequestException, ConflictException, NotFoundException } from "../../common/exception/app.exception.js";
-import { LogoutTypeEnum, ProfileStatus } from "../../common/utils/index.js";
+import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from "../../common/exception/app.exception.js";
+import { FileTypeEnum, LogoutTypeEnum, ProfileStatus } from "../../common/utils/index.js";
 import { cloudInstance, CloudService } from "../../common/service/s3.service.js";
 import { IFindOptions } from "../../common/interface/DBRepo.interface.js";
 import { parseSort } from "../../common/utils/sort.js";
 import { FollowRepo } from "../../DB/repositories/follow.repo.js";
 import { FollowStatus } from "../../common/utils/enum/follow.enum.js";
-import { email } from "zod";
+import { email, superRefine } from "zod";
 import { Decrypt } from "../../common/security/encryption.security.js";
+import { log } from "node:console";
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
 class UserService {
@@ -106,12 +107,24 @@ class UserService {
         file: Express.Multer.File
     ): Promise<string> {
         const oldImage=user.image
-        const imageUrl = await this.cloudService.uploadAsset({ file, path: "profile-images" });
+        const imageUrl = await this.cloudService.uploadAsset({ file, path: `User/${user._id.toString()}/profile` });
+        console.log({imageUrl})
         user.image = imageUrl;
         await user.save();
         if(oldImage?.length)
             await this.cloudService.deleteAssets({Keys:[oldImage]})
         return imageUrl;
+    }
+    async uploadCoverImages(
+        user: HydratedDocument<Iuser>,
+        files: Express.Multer.File[]
+    ): Promise<string[]> {
+        const oldImage=user.image
+        const imagesUrl = await this.cloudService.uploadAssets({ files, path: `User/${user._id.toString()}/profile/cover` });
+        user.coverImages = imagesUrl;
+        await user.save();
+        console.log({imagesUrl})
+        return imagesUrl;
     }
 
     async updateProfile(user: HydratedDocument<Iuser>,body:Partial<Iuser>) {
@@ -127,6 +140,33 @@ class UserService {
             phone:user.phone,
             age:user.age
         }
+    }
+
+    async confirmPresignedUrlUpload({key,type}:{key:string,type:FileTypeEnum},user:HydratedDocument<Iuser>) {
+        if(!key){
+            throw new BadRequestException("missing key")
+        }
+
+        const userId=key.split("/")[2]
+        if(userId!=user._id.toString()){
+            throw new UnauthorizedException("Not Authorized")
+        }
+        const fileExists=await this.cloudService.getAsset({Key:key})
+        if(!fileExists){
+            throw new NotFoundException("file don't uploaded")
+        }
+        if(user.image==key || user.coverImages.includes(key)){
+            throw new BadRequestException("file already exists on DB")
+        }
+
+        if(type==FileTypeEnum.profile)user.image=key
+        if(type==FileTypeEnum.cover){
+            let Precovers:string[]=Array.isArray(user.coverImages) ? user.coverImages : [];
+            user.coverImages=[...Precovers,key]
+        }
+
+        await user.save();
+        return key;
     }
 
     async getProfileById(

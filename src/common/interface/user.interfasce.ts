@@ -18,4 +18,5 @@ export interface Iuser {
     profileStatus:ProfileStatus;
     status:AccountStatusEnum;
     changeStatusAt?:Date;
+    coverImages:string[];
 }

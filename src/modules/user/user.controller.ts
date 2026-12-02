@@ -3,7 +3,7 @@ import { authentication } from "../../middleware/authentication.middleware.js";
 import { responseFormatter } from "../../middleware/response.middleware.js";
 import UserService from "./user.service"
 import { authorization } from "../../middleware/authorization.middleware.js";
-import { getIssuer, ProfileStatus, RoleEnum, TOKEN_TYPE } from "../../common/utils/index.js";
+import { FileTypeEnum, getIssuer, ProfileStatus, RoleEnum, TOKEN_TYPE } from "../../common/utils/index.js";
 import { HydratedDocument } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce.js";
 import { uploadMiddleware } from "../../middleware/multer.middleware.js";
@@ -22,6 +22,7 @@ import {
     suggestionsSchema,
     updateProfileSchema,
 } from "./user.validation.js";
+import userService from "./user.service";
 
 const Router=express.Router;
 
@@ -172,9 +173,33 @@ router.patch(
         }
     )
 );
+router.patch(
+    "/cover-images",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    uploadMiddleware({
+        multerMiddleware:localFileUpload({}).array("attachments"),
+        validation:fileTypeValidation.image,
+        customPath:"User"
+    }),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const key=await UserService.uploadCoverImages(req.user! as HydratedDocument<Iuser>,req.files as Express.Multer.File[])
+            return {
+                status: 200,
+                message: true,
+                data: key
+            };
+        }
+    )
+);
 
 router.get(
-    "/profile-image/*path",
+    "/image/*path",
     Validation(profileImageSchema),
     authentication(TOKEN_TYPE.access),
     authorization([RoleEnum.admin, RoleEnum.user]),
@@ -200,8 +225,29 @@ router.post(
             res: express.Response,
             next: express.NextFunction
         ) => {
-            const {path,ContentType,fileName,expiresIn}=req.query as {path:string,ContentType:string,fileName:string,expiresIn?:string}
+            const {ContentType,fileName,expiresIn}=req.query as {ContentType:string,fileName:string,expiresIn?:string}
+            const path=`User/${req.user?._id.toString()}/profile`
             const data=await cloudInstance.createPreSignedUrl({path,ContentType,fileName,expiresIn:Number(expiresIn)})
+            console.log({data})
+            return {
+                status: 200,
+                message: true,
+                data
+            };
+        }
+    )
+);
+router.post(
+    "/api/media/confirm",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await userService.confirmPresignedUrlUpload( req.body as {key:string,type:FileTypeEnum},req.user as HydratedDocument<Iuser>)
             return {
                 status: 200,
                 message: true,
@@ -221,10 +267,9 @@ router.get(
             res: express.Response,
             next: express.NextFunction
         ) => {
-            const {expiresIn}=req.query as {expiresIn?:string}
             const {path}=req.params as {path:string[]}
             const Key=(path as string[]).join("/")
-            const data=await cloudInstance.getPreSignedUrl({Key,expiresIn:Number(expiresIn),download:req.query.download==="true"})
+            const data=await cloudInstance.getPreSignedUrl({Key,download:req.query.download==="true"})
             return {
                 status: 200,
                 message: true,

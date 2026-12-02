@@ -42,13 +42,13 @@ export const processFile = async ({
         file,
     }: ProcessFileParams = {}): Promise<ProcessedMulterFile> => {
 
+    if(file?.path){
+        file.buffer=await readFile(file.path)
+    }
     if (!file || !file.buffer) {
         throw new BadRequestException("File buffer is missing" );
     }
 
-    if(file.path){
-        file.buffer=await readFile(file.path)
-    }
 
     const pathFolder = `uploads/${customPath}`;
     // await fs.mkdir(pathFolder, { recursive: true });

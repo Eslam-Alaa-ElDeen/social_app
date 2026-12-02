@@ -71,7 +71,8 @@ const userSchema = new mongoose.Schema<Iuser>(
         enum:AccountStatusEnum,
         default:AccountStatusEnum.active
     },
-    changeStatusAt:Date
+    changeStatusAt:Date,
+    coverImages:[String]
     },
     {
         timestamps: true,

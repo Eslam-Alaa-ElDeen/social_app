@@ -16,9 +16,9 @@ export const uploadMiddleware = ({
                 }
 
                 const hasFiles =
-                req.file ||
-                (Array.isArray(req.files) && req.files.length > 0) ||
-                (req.files && Object.keys(req.files).length > 0);
+                    req.file ||
+                    (Array.isArray(req.files) && req.files.length > 0) ||
+                    (req.files && Object.keys(req.files).length > 0);
 
                 if (isRequired && !hasFiles) {
                     return next(new Error("file is required", { cause: { status: 400 } }));
