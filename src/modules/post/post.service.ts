@@ -12,6 +12,7 @@ import { BadRequestException, NotFoundException } from "../../common/exception/a
 import { createOTP, PrivacyEnum, ReactionEnum } from "../../common/utils/index.js";
 import { parseSort } from "../../common/utils/sort.js";
 import { FollowStatus } from "../../common/utils/enum/follow.enum.js";
+import { CommentRepo } from "../../DB/repositories/comment.repo.js";
 
 
 class PostService {
@@ -21,6 +22,8 @@ class PostService {
     private readonly cacheService = RedisInstance;
     private readonly tokenService: TokenService = tokenService;
     private readonly cloudService: CloudService = cloudInstance;
+    private readonly commentRepo =new CommentRepo()
+    
     constructor() {}
 
     async getPrivacy(user:HydratedDocument<Iuser>){
@@ -30,7 +33,7 @@ class PostService {
         },{
             page:1,limit:5000
         })
-        const followingIds=followingList.data.map((ele)=>ele.followingId)
+        const followingIds=followingList.map((ele)=>ele.followingId)
         
         const friendsList=await this.followRepo.find({
             followerId:{$in:[...followingIds]},
@@ -39,7 +42,7 @@ class PostService {
         },{
             page:1,limit:5000
         })
-        const friendsIds=friendsList.data.map((ele)=>ele.followerId)
+        const friendsIds=friendsList.map((ele)=>ele.followerId)
 
         const filter={$or:[
             {privacy:PrivacyEnum.public},
@@ -49,17 +52,18 @@ class PostService {
 
         return filter;
     }
+    
     async create(
         {content,mentions,sharedBy,privacy,allowShare}:Partial<Ipost>,
         user:HydratedDocument<Iuser>,
-        files:Express.Multer.File[]
+        files?:Express.Multer.File[]
     ){
         if(!files?.length && !content?.length){
             throw new BadRequestException("Must send at least one of attachment or content")
         }
 
         if(
-            mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).data.length!=mentions.length
+            mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).length!=mentions.length
         ){
             throw new NotFoundException("some of mentioned accounts not founded")
         }
@@ -70,6 +74,7 @@ class PostService {
         }
         const post=await this.postRepo.createOne({
             data:{
+                content,
                 attachment:attachments,
                 author:user._id,
                 mentions,
@@ -95,7 +100,7 @@ class PostService {
     ){
 
         if(
-            mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).data.length!=mentions.length
+            mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).length!=mentions.length
         ){
             throw new NotFoundException("some of mentioned accounts not founded")
         }
@@ -185,6 +190,7 @@ class PostService {
         if(removeAttachments?.length){
             await this.cloudService.deleteAssets({Keys:removeAttachments})
         }
+        
 
         return uPost;
     }
@@ -194,7 +200,7 @@ class PostService {
             {page?:string,limit?:string,search?:string,populate?:any,sort?:string},
             user:HydratedDocument<Iuser>
         ){
-            const { dataInfo, data } = await this.postRepo.find(
+            const  data  = await this.postRepo.paginate(
                     await this.getPrivacy(user),
                 {
                     page:Math.max(1, Number(page) || 1),
@@ -210,7 +216,7 @@ class PostService {
                             ]
                 }
             )
-            return { dataInfo, data};
+            return  data;
     }
 
     async react(
@@ -303,6 +309,61 @@ class PostService {
             throw new NotFoundException("Fail to find this post");
         }
         return post;
+    }
+
+    async getPost(postId:string,user:HydratedDocument<Iuser>){
+        const post=await this.postRepo.findOne({
+            _id:postId,
+            ...(await this.getPrivacy(user))
+        },{
+            populate:[{path:"author",select:"fName lName age"}]
+        })
+
+        if(!post){
+            throw new NotFoundException("Invalid Post Id")
+        }
+        return post;
+    }
+
+    async delete(postId:string,user:HydratedDocument<Iuser>){
+        let post=await this.postRepo.findOne({
+            _id:new mongoose.Types.ObjectId(postId),
+            author:user._id
+        })
+
+        if(!post){
+            throw new NotFoundException("Invalid Post Id or Not Authorized")
+        }
+        const postKeys = post.attachment ?? [];
+        const comments=await this.commentRepo.find({
+            postId
+        })
+        
+        const commentKeys:string[]=[]
+        for (const comment of comments) {
+            if(Array.isArray(comment.attachment) && comment.attachment.length > 0){
+                commentKeys.push(...comment.attachment);
+            }
+        }
+
+        const allKeys=[...postKeys,...commentKeys]
+        if (allKeys.length > 0) {
+            await this.cloudService.deleteAssets({ Keys: allKeys });
+        }
+        
+        await this.commentRepo.deleteMany({
+            filter:{
+                postId
+            }
+        })
+        
+        const deletedPost=await this.postRepo.deleteOne({
+            filter:{
+                _id:postId,
+                author:user._id
+            }
+        })
+        return deletedPost;
     }
 
 }

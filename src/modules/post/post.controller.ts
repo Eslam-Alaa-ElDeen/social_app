@@ -6,7 +6,7 @@ import { Validation } from "../../middleware/validation.middleware";
 import postService from "./post.service";
 import { HydratedDocument } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce";
-import { createPostSchema, listSchema, reactionSchema, updatePostSchema } from "./post.validation";
+import { createPostSchema, getPostSchema, listSchema, reactionSchema, updatePostSchema } from "./post.validation";
 import { fileTypeValidation, localFileUpload } from "../../common/utils/multer/local.multer.js";
 
 const Router=express.Router;
@@ -22,9 +22,9 @@ router.post(
     authentication(TOKEN_TYPE.access),
     authorization([RoleEnum.admin, RoleEnum.user]),
     uploadMiddleware({
-            multerMiddleware:localFileUpload({}).array("attachment"),
-            validation:fileTypeValidation.image,
-            customPath:"User"
+        multerMiddleware:localFileUpload({}).array("attachment"),
+        validation:fileTypeValidation.image,
+        customPath:"User"
     }),
     Validation(createPostSchema),
     responseFormatter(
@@ -42,7 +42,7 @@ router.post(
         }
     )
 );
-router.post(
+router.patch(
     "/updatePost/:postId",
     authentication(TOKEN_TYPE.access),
     authorization([RoleEnum.admin, RoleEnum.user]),
@@ -80,15 +80,56 @@ router.get(
         ) => {
             const data=await postService.list(req.query,req.user as HydratedDocument<Iuser>)
             return {
-                status: 201,
+                status: 200,
                 message: true,
                 data
             };
         }
     )
 );
+router.get(
+    "/get-post/:postId",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    Validation(getPostSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await postService.getPost(req.params.postId as string,req.user as HydratedDocument<Iuser>)
+            return {
+                status: 200,
+                message: true,
+                data
+            };
+        }
+    )
+);
+router.delete(
+    "/delete/:postId",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    Validation(getPostSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await postService.delete(req.params.postId as string,req.user as HydratedDocument<Iuser>)
+            return {
+                status: 200,
+                message: true,
+                data,
+                extra:"post deleted successfully"
+            };
+        }
+    )
+);
 router.post(
-    "/add-reaction/:postId",
+    "/reaction/:postId",
     authentication(TOKEN_TYPE.access),
     authorization([RoleEnum.admin, RoleEnum.user]),
     Validation(reactionSchema),
@@ -100,7 +141,7 @@ router.post(
         ) => {
             const data=await postService.react(req.body.reaction as ReactionEnum,req.user as HydratedDocument<Iuser>,req.params.postId as string)
             return {
-                status: 201,
+                status: 200,
                 message: true,
                 data
             };

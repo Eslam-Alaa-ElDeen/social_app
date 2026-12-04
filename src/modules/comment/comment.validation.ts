@@ -23,3 +23,39 @@ export const replyCommentSchema ={
     }),
     files:zod.array(generalRules.file).optional()
 }
+export const commentListSchema = {
+    query: zod.object({
+        page: zod
+            .string()
+            .regex(/^\d+$/, "Page must be a positive integer.")
+            .transform(Number)
+            .refine((value) => value >= 1, "Page must be at least 1.")
+            .optional(),
+        limit: zod
+            .string()
+            .regex(/^\d+$/, "Limit must be a positive integer.")
+            .transform(Number)
+            .refine((value) => value >= 1 && value <= 100, "Limit must be between 1 and 100.")
+            .optional(),
+        search: zod.string().trim().max(100, "Search cannot exceed 100 characters.").optional(),
+        sort: zod
+            .string()
+            .trim()
+            .regex(/^[-]?[A-Za-z][A-Za-z0-9_.]*$/, "Enter a valid sort field.")
+            .max(50, "Sort field cannot exceed 50 characters.")
+            .optional(),
+    }),
+    params: zod.object({
+        postId:generalRules.id
+    }),
+};
+export const getOneCommentSchema = {
+    params: zod.object({
+        commentId:generalRules.id
+    }),
+};
+export const deleteCommentSchema = {
+    params: zod.object({
+        commentId:generalRules.id
+    }),
+};

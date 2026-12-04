@@ -9,9 +9,11 @@ import { CommentRepo } from "../../DB/repositories/comment.repo.js";
 import mongoose, { HydratedDocument } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce.js";
 import { Icomment } from "../../common/interface/comment.interface.js";
-import { BadRequestException, NotFoundException } from "../../common/exception/app.exception.js";
+import { BadRequestException, NotFoundException, UnauthorizedException } from "../../common/exception/app.exception.js";
 import { createOTP } from "../../common/utils/index.js";
 import postService from "../post/post.service.js";
+import { parseSort } from "../../common/utils/sort.js";
+import { Ipost } from "../../common/interface/post.interface.js";
 
 
 class CommentService {
@@ -43,7 +45,7 @@ class CommentService {
             }
 
             if(
-                mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).data.length!=mentions.length
+                mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).length!=mentions.length
             ){
                 throw new NotFoundException("some of mentioned accounts not founded")
             }
@@ -96,7 +98,7 @@ class CommentService {
             }
 
             if(
-                mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).data.length!=mentions.length
+                mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).length!=mentions.length
             ){
                 throw new NotFoundException("some of mentioned accounts not founded")
             }
@@ -131,7 +133,98 @@ class CommentService {
             }
     }
 
+    async list(
+            {page,limit,search,populate,sort}:
+            {page?:string,limit?:string,search?:string,populate?:any,sort?:string},
+            user:HydratedDocument<Iuser>,
+            {postId}:{postId:string}
+        ){
 
+            const post=await this.postRepo.findOne({
+                _id:new mongoose.Types.ObjectId(postId),
+                ...(await this.postService.getPrivacy(user))
+            }) as HydratedDocument<Ipost>
+
+            if(!post){
+                throw new NotFoundException("Invalid Post Id or Not Authorized")
+            }
+            const  data  = await this.commentRepo.paginate(
+                {postId: post._id,replyCommentId: { $exists: false }},
+                {
+                    page:Math.max(1, Number(page) || 1),
+                    limit:Math.min(50, Math.max(1, Number(limit) || 10)),
+                    search:search?.trim() || "",
+                    searchField:"content",
+                    sort:parseSort(sort),
+                    populate:populate
+                }
+            )
+            return  data;
+    }
+    async getOne(
+        commentId: string,
+        user: HydratedDocument<Iuser>,
+    ) {
+        const comment = await this.commentRepo.findOne(
+            {
+                _id: new mongoose.Types.ObjectId(commentId),
+            },
+            {
+                populate: [
+                    {
+                        path: "postId",
+                        match: { ...(await this.postService.getPrivacy(user)) },
+                    }
+                ]
+            }
+        );
+        if (!comment || !comment.postId) {
+            throw new NotFoundException("Comment not found or not authorized");
+        }
+        return comment;
+    }
+
+    async delete(commentId:string,user:HydratedDocument<Iuser>){
+        const comment = await this.commentRepo.findOne(
+            {
+                _id: new mongoose.Types.ObjectId(commentId),
+            }
+        )as HydratedDocument<Icomment>
+        
+        if (!comment || !comment.postId) {
+            throw new NotFoundException("Comment not found or not authorized");
+        }
+        if(user._id.toString()!=comment.author.toString()){
+            throw new UnauthorizedException("Not Authorized");
+        }
+        const postKeys = comment.attachment ?? [];
+        const replyComments=await this.commentRepo.find({
+            replyCommentId:comment._id
+        })
+        
+        const replyCommentKeys:string[]=[]
+        for (const comment of replyComments) {
+            if(Array.isArray(comment.attachment) && comment.attachment.length > 0){
+                replyCommentKeys.push(...comment.attachment);
+            }
+        }
+
+        const allKeys=[...postKeys,...replyCommentKeys]
+        if (allKeys.length > 0) {
+            await this.cloudService.deleteAssets({ Keys: allKeys });
+        }
+        const replyCommentsIds=replyComments.map((ele=>ele._id))
+        const deletedComments=await this.commentRepo.deleteMany({
+            filter:{
+                _id:{$in:[
+                    new mongoose.Types.ObjectId(commentId),
+                    ...(replyCommentsIds)
+                ]}
+            }
+        })
+
+        return deletedComments;
+    }
 
 }
 

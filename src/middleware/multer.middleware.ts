@@ -3,7 +3,7 @@ import { processMulterUpload } from "../common/utils/multer/local.multer.js";
 import { UploadOptions } from "../common/interface";
 
 export const uploadMiddleware = ({
-        isRequired = true,
+        isRequired = false,
         multerMiddleware,
         validation = [],
         customPath = "general",

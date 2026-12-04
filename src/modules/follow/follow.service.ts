@@ -51,6 +51,7 @@ class FollowService {
 
         if(existUser.profileStatus==ProfileStatus.private){
             createFollow.status=FollowStatus.pending
+            await createFollow.save()
             return "Follow request sent"
         }
 

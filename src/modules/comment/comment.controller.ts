@@ -6,8 +6,9 @@ import { Validation } from "../../middleware/validation.middleware";
 import CommentService from "./comment.service";
 import { HydratedDocument } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce";
-import { createCommentSchema, replyCommentSchema} from "./comment.validation";
+import { commentListSchema, createCommentSchema, deleteCommentSchema, getOneCommentSchema, replyCommentSchema} from "./comment.validation";
 import { fileTypeValidation, localFileUpload } from "../../common/utils/multer/local.multer.js";
+import commentService from "./comment.service";
 
 const Router=express.Router;
 
@@ -62,6 +63,77 @@ router.post(
             const data=await CommentService.reply(req.body,req.user as HydratedDocument<Iuser>,req.files as Express.Multer.File[])
             return {
                 status: 201,
+                message: true,
+                data
+            };
+        }
+    )
+);
+
+router.get(
+    "/list/:postId",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    Validation(commentListSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await commentService.list(
+                req.query,
+                req.user as HydratedDocument<Iuser>,
+                req.params as {postId:string}
+            )
+            return {
+                status: 200,
+                message: true,
+                data
+            };
+        }
+    )
+);
+router.get(
+    "/get-one/:commentId",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    Validation(getOneCommentSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await commentService.getOne(
+                req.params.commentId as string,
+                req.user as HydratedDocument<Iuser>
+            )
+            return {
+                status: 200,
+                message: true,
+                data
+            };
+        }
+    )
+);
+router.delete(
+    "/delete/:commentId",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    Validation(deleteCommentSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await commentService.delete(
+                req.params.commentId as string,
+                req.user as HydratedDocument<Iuser>
+            )
+            return {
+                status: 200,
                 message: true,
                 data
             };

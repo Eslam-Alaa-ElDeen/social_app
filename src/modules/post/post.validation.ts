@@ -63,3 +63,8 @@ export const reactionSchema ={
         reaction:zod.enum(ReactionEnum).default(ReactionEnum.like)
     })
 }
+export const getPostSchema ={
+    params:zod.object({
+        postId:generalRules.id
+    })
+}

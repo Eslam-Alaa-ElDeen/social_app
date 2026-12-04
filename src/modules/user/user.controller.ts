@@ -359,7 +359,7 @@ router.patch(
             };
     })
 );
-router.patch(
+router.get(
     "/follows/requests",
     authentication(TOKEN_TYPE.access),
     authorization([RoleEnum.admin, RoleEnum.user]),
@@ -400,7 +400,7 @@ router.patch(
     })
 );
 
-router.patch(
+router.delete(
     "/follows/requests/:followerId/reject",
     authentication(TOKEN_TYPE.access),
     authorization([RoleEnum.admin, RoleEnum.user]),

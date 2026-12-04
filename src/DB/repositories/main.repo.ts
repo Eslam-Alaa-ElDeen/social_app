@@ -105,13 +105,57 @@ export abstract class MainRepo<T> {
         return await this.model.findOneAndUpdate(filter,data);
     };
 
-    find = async (
+    paginate = async (
         filter: QueryFilter<T> = {},
         options: IFindOptions = {}
     ):Promise<IPaginatedResult<T>>=> {
         const {
-            page = 1,
-            limit = 10,
+            search,
+            searchField,
+            sort,
+            populate,
+            page,
+            limit
+        } = options;
+        const numPage=Number(page)||1
+        const numLimit=Number(limit)||10
+
+        if (search && searchField) {
+            filter = {
+                ...filter,
+                [searchField]: { $regex: search, $options: "i" }
+            };
+        }
+
+        const count = await this.model.countDocuments(filter);
+
+        const totalPages = Math.ceil(count / numLimit);
+        const skip = (numPage - 1) * numLimit;
+        
+        let query = this.model.find(filter)
+            .skip(skip)
+            .limit(numLimit);
+        
+        if (sort) query = query.sort(sort);
+        if (populate) query = query.populate(populate as PopulateOptions);
+        const data = await query;
+
+        return {
+            dataInfo: {
+                count,
+                totalPages,
+                page:numPage,
+                limit:numLimit
+            },
+            data
+        };
+    };
+
+    find = async (
+        filter: QueryFilter<T> = {},
+        options: IFindOptions = {}
+    ) => {
+        const {
             search,
             searchField,
             sort,
@@ -125,29 +169,12 @@ export abstract class MainRepo<T> {
             };
         }
 
-        const count = await this.model.countDocuments(filter);
-
-        const totalPages = Math.ceil(count / limit);
-        const skip = (page - 1) * limit;
-
         let query = this.model.find(filter)
-            .skip(skip)
-            .limit(limit);
-
+        
         if (sort) query = query.sort(sort);
         if (populate) query = query.populate(populate as PopulateOptions);
-
-        const data = await query;
-
-        return {
-            dataInfo: {
-                count,
-                totalPages,
-                page,
-                limit
-            },
-            data
-        };
+        const data = await query.exec();
+        return data
     };
 
     updateOne=async({

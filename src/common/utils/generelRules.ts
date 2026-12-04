@@ -51,11 +51,9 @@ export const generalRules = {
         originalname: z.string({ message: "Original file name is required." }),
         encoding: z.string({ message: "File encoding is required." }),
         mimetype: z.string({ message: "File type is required." }),
-        path: z.string().optional(),
         destination: z.string().optional(),
         filename: z.string().optional(),
         buffer: z.instanceof(Buffer).optional(),
-        finalPath: z.string({ message: "Final file path is required." }),
         size: z
             .number({ message: "File size must be a number." })
             .positive("File must not be empty."),

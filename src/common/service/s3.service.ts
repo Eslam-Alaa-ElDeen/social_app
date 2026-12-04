@@ -20,6 +20,7 @@ import {
     AWS_BUCKET_NAME,
     AWS_REGION,
     AWS_SECRET_ACCESS_KEY,
+    R2_ENDPOINT,
 } from "../../config/config.service";
 import { BadRequestException } from "../exception/app.exception.js";
 
@@ -30,6 +31,7 @@ export class CloudService {
     constructor() {
         this.cloudClient = new S3Client({
             region: AWS_REGION,
+            endpoint:R2_ENDPOINT,
             credentials: {
                 accessKeyId: AWS_ACCESS_KEY,
                 secretAccessKey: AWS_SECRET_ACCESS_KEY,
