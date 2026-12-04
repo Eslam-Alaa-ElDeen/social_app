@@ -233,7 +233,7 @@ class UserService {
         user:HydratedDocument<Iuser>
     ){
         const filter={_id: { $ne: user._id },};
-        const { dataInfo, data } = await this.userRepo.find(
+        const { dataInfo, data } = await this.userRepo.paginate(
             filter,
             {
                 page:Number(page) || 1,
@@ -254,10 +254,10 @@ class UserService {
 
         const excludeIds=[
             user._id,
-            ...followingDocs.data.map((doc)=>doc.followingId)
+            ...followingDocs.map((doc)=>doc.followingId)
         ]
 
-        const {dataInfo,data}=await this.userRepo.find(
+        const {dataInfo,data}=await this.userRepo.paginate(
             {_id:{$nin:excludeIds}},
             {
                 page:Number(page),
