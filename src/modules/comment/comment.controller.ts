@@ -6,7 +6,7 @@ import { Validation } from "../../middleware/validation.middleware";
 import CommentService from "./comment.service";
 import { HydratedDocument } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce";
-import { commentListSchema, createCommentSchema, deleteCommentSchema, getOneCommentSchema, replyCommentSchema} from "./comment.validation";
+import { commentListSchema, createCommentSchema, deleteCommentSchema, getOneCommentSchema, replyCommentSchema, updateCommentSchema} from "./comment.validation";
 import { fileTypeValidation, localFileUpload } from "../../common/utils/multer/local.multer.js";
 import commentService from "./comment.service";
 
@@ -134,6 +134,37 @@ router.delete(
             )
             return {
                 status: 200,
+                message: true,
+                data
+            };
+        }
+    )
+);
+
+router.patch(
+    "/updateComment/:commentId",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    uploadMiddleware({
+            multerMiddleware:localFileUpload({}).array("attachment"),
+            validation:fileTypeValidation.image,
+            customPath:"User"
+    }),
+    Validation(updateCommentSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await commentService.update(
+                req.params.commentId as string,
+                req.body,
+                req.user as HydratedDocument<Iuser>,
+                req.files as Express.Multer.File[]
+            )
+            return {
+                status: 201,
                 message: true,
                 data
             };

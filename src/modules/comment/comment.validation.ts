@@ -59,3 +59,17 @@ export const deleteCommentSchema = {
         commentId:generalRules.id
     }),
 };
+
+
+export const updateCommentSchema ={
+    body:zod.object({
+        content: zod.string().min(5,"content to short").max(5000).optional(),
+        mentions:zod.array(generalRules.id).min(1).max(5).optional().transform((arr) => [...new Set(arr)]),
+        removeMentions:zod.array(generalRules.id).min(1).max(5).optional().transform((arr) => [...new Set(arr)]),
+        removeAttachments:zod.array(zod.string()).min(1).max(3).optional().transform((arr) => [...new Set(arr)]),
+    }),
+    files:zod.array(generalRules.file).optional(),
+    params:zod.object({
+        commentId:generalRules.id
+    })
+}

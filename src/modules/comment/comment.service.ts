@@ -226,6 +226,116 @@ class CommentService {
         return deletedComments;
     }
 
+    async update(
+        commentId:string,
+        {content,mentions,removeAttachments,removeMentions}:
+            Partial<Icomment> &
+            {
+                removeMentions:string[],
+                removeAttachments:string[],
+            },
+        user:HydratedDocument<Iuser>,
+        files:Express.Multer.File[]
+    ){
+
+        if(
+            mentions?.length && (await this.userRepo.find({_id:{$in:mentions}})).length!=mentions.length
+        ){
+            throw new NotFoundException("some of mentioned accounts not founded")
+        }
+        const comment = await this.commentRepo.findOne(
+            {
+                _id: new mongoose.Types.ObjectId(commentId),
+            }
+        )as HydratedDocument<Icomment>
+        
+        if (!comment || !comment.postId) {
+            throw new NotFoundException("Comment not found or not authorized");
+        }
+        if(user._id.toString()!=comment.author.toString()){
+            throw new UnauthorizedException("Not Authorized");
+        }
+
+        const post=await this.postRepo.findOne({
+            _id:comment.postId
+        })
+        if (!post) {
+            throw new NotFoundException("Post not found");
+        }
+        removeAttachments=removeAttachments?.filter(ele=>comment.attachment?.includes(ele))
+
+        const commentAttachmentsLength=(comment.attachment?.length ?? 0) + (files?.length ?? 0) - (removeAttachments?.length ?? 0);
+        if(commentAttachmentsLength>1){
+            throw new BadRequestException("comment cannot hold more than 1 files")
+        }
+        const commentContent=content??comment.content
+        if(!commentContent && commentAttachmentsLength<1){
+            throw new BadRequestException("comment cannot be empty")
+        }
+
+        let newAttachments:string[]=[];
+        if(files?.length){
+            newAttachments=await this.cloudService.uploadAssets({files,path:`Post/${post?.folderId}/Comment/${comment?.assetsId}`})
+        }
+
+        const uComment=await this.commentRepo.findOneAndUpdate({
+            _id:comment._id,
+            author:comment.author,
+            $expr:{
+                $lte:[
+                    {
+                        $size:{
+                            $setUnion: [
+                                {
+                                    $setDifference: [{ $ifNull: ["$attachment", []] },removeAttachments ?? []],
+                                },
+                                newAttachments ?? [],
+                            ]
+                        }
+                    },
+                    1
+                ]
+            }
+        },[
+            {
+                $set: {
+                    content: (commentContent as string) ?? comment.content,
+                    mentions: {
+                        $setUnion: [
+                            {
+                                $setDifference: ["$mentions", removeMentions?.map((id) => new mongoose.Types.ObjectId(id))],
+                            },
+                            mentions?.map((id) => new mongoose.Types.ObjectId(id)),
+                        ],
+                    },
+                    attachment: {
+                        $setUnion: [
+                            {
+                                $setDifference: [{ $ifNull: ["$attachment", []] },removeAttachments ?? []],
+                            },
+                            newAttachments ?? [],
+                        ],
+                    },
+                },
+            },
+        ] as unknown as Record<string, unknown>
+        )
+
+        if(!uComment){
+            if(newAttachments?.length){
+                await this.cloudService.deleteAssets({Keys:newAttachments})
+            }
+            throw new NotFoundException("Invalid comment")
+        }
+
+        if(removeAttachments?.length){
+            await this.cloudService.deleteAssets({Keys:removeAttachments})
+        }
+        
+
+        return uComment;
+    }
+
 }
 
 export default new CommentService();
