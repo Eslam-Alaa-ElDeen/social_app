@@ -1,14 +1,15 @@
 import express from "express"
 import { authentication, authorization, uploadMiddleware} from "../../middleware";
 import { responseFormatter } from "../../middleware/response.middleware";
-import {RoleEnum, TOKEN_TYPE } from "../../common/utils/index";
+import {ReactionEnum, RoleEnum, TOKEN_TYPE } from "../../common/utils/index";
 import { Validation } from "../../middleware/validation.middleware";
 import CommentService from "./comment.service";
 import { HydratedDocument } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce";
-import { commentListSchema, createCommentSchema, deleteCommentSchema, getOneCommentSchema, replyCommentSchema, updateCommentSchema} from "./comment.validation";
+import { commentListSchema, commentReactionSchema, createCommentSchema, deleteCommentSchema, getOneCommentSchema, replyCommentSchema, updateCommentSchema} from "./comment.validation";
 import { fileTypeValidation, localFileUpload } from "../../common/utils/multer/local.multer.js";
 import commentService from "./comment.service";
+import { reactionSchema } from "../post/post.validation.js";
 
 const Router=express.Router;
 
@@ -165,6 +166,27 @@ router.patch(
             )
             return {
                 status: 201,
+                message: true,
+                data
+            };
+        }
+    )
+);
+
+router.post(
+    "/reaction/:commentId",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    Validation(commentReactionSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await commentService.react(req.body.reaction as ReactionEnum,req.user as HydratedDocument<Iuser>,req.params.commentId as string)
+            return {
+                status: 200,
                 message: true,
                 data
             };

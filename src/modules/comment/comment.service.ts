@@ -350,7 +350,97 @@ class CommentService {
 
         return uComment;
     }
+    async react(
+        reaction: string,
+        user: HydratedDocument<Iuser>,
+        commentId: string
+    ) {
+        const comment = await this.commentRepo.findOneAndUpdate(
+            {
+                _id: commentId,
+                ...(await this.postService.getPrivacy(user)),
+            },
+            [
+                {
+                    $set: {
+                        reactions: {
+                            $let: {
+                                vars: {
+                                    userReactions: {
+                                        $filter: {
+                                            input: { $ifNull: ["$reactions", []] },
+                                            as: "item",
+                                            cond: { $eq: ["$$item.createdBy", user._id] },
+                                        },
+                                    },
+                                },
+                                in: {
+                                    $cond: [
+                                        { $gt: [{ $size: "$$userReactions" }, 0] },
+                                        // if true then check
+                                        {
+                                            $cond: [
+                                                { $eq: [{ $first: "$$userReactions.reaction" }, reaction] },
+                                                // if same reaction then delete
+                                                {
+                                                    $filter: {
+                                                        input: { $ifNull: ["$reactions", []] },
+                                                        as: "item",
+                                                        cond: { $ne: ["$$item.createdBy", user._id] },
+                                                    },
+                                                },
+                                                // if not the same then change
+                                                {
+                                                    $map: {
+                                                        input: { $ifNull: ["$reactions", []] },
+                                                        as: "item",
+                                                        in: {
+                                                            $cond: [
+                                                                { $eq: ["$$item.createdBy", user._id] },
+                                                                {
+                                                                    $mergeObjects: [
+                                                                        "$$item",
+                                                                        {
+                                                                            reaction,
+                                                                            updatedAt: "$$NOW",
+                                                                        },
+                                                                    ],
+                                                                },
+                                                                "$$item",
+                                                            ],
+                                                        },
+                                                    },
+                                                },
+                                            ],
+                                        },
+                                        // if not then add
+                                        {
+                                            $concatArrays: [
+                                                { $ifNull: ["$reactions", []] },
+                                                [
+                                                    {
+                                                        createdBy: user._id,
+                                                        reaction,
+                                                        updatedAt: "$$NOW",
+                                                        createdAt: "$$NOW",
+                                                    },
+                                                ],
+                                            ],
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                },
+            ] as any
+        );
 
+        if (!comment) {
+            throw new NotFoundException("Fail to find this comment");
+        }
+        return comment;
+    }
 }
 
 export default new CommentService();

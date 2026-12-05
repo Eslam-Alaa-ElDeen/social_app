@@ -375,7 +375,7 @@ router.get(
                 status: 200,
                 message:true,
                 data,
-                extra:data.data.length === 0 ? "No Requests For You" : "Follow requests fetched successfully"
+                extra:data?.length === 0 ? "No Requests For You" : "Follow requests fetched successfully"
             };
     })
 );

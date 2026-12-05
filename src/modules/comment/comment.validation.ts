@@ -1,5 +1,6 @@
 import * as zod from "zod";
 import { generalRules } from "../../common/utils/generelRules.js";
+import { ReactionEnum } from "../../common/utils/index.js";
 
 
 export const createCommentSchema ={
@@ -69,5 +70,14 @@ export const updateCommentSchema ={
     files:zod.array(generalRules.file).optional(),
     params:zod.object({
         commentId:generalRules.id
+    })
+}
+
+export const commentReactionSchema ={
+    params:zod.object({
+        commentId:generalRules.id
+    }),
+    body:zod.object({
+        reaction:zod.enum(ReactionEnum).default(ReactionEnum.like)
     })
 }
