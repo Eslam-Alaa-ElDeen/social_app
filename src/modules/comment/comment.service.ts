@@ -40,6 +40,9 @@ class CommentService {
             if (!post) {
                 throw new NotFoundException("Invalid PostId");
             }
+            if (files?.length>1) {
+                throw new BadRequestException("You Can only upload one file");
+            }
             if (!files?.length && !content?.trim()?.length) {
                 throw new BadRequestException("Must send at least one of attachment or content");
             }
@@ -73,25 +76,32 @@ class CommentService {
                 return comment;
             } catch (err) {
                 if (attachments?.length) {
-                    await this.cloudService.deleteAssets?.({Keys:attachments}).catch(() => null);
+                    await this.cloudService.deleteAssets({Keys:attachments}).catch(() => null);
                 }
                 throw err;
             }
     }
 
     async reply(
-            { replyCommentId,content, postId ,mentions}: Partial<Icomment>,
+            { replyCommentId,content, postId ,mentions}:
+            {replyCommentId:string,content:string,postId:string,mentions:string[]},
             user: HydratedDocument<Iuser>,
             files: Express.Multer.File[]
         ) {
             const parentComment=await this.commentRepo.findOne({
-                _id:replyCommentId
+                _id:new mongoose.Types.ObjectId(replyCommentId)
             },{
                 populate:[{path:"postId",match:{...(await this.postService.getPrivacy(user))}}]
             })
+            const post=await this.postRepo.findOne({
+                _id:parentComment?.postId
+            })
 
-            if(!parentComment?.postId || parentComment.postId.toString() !== postId?.toString()){
-                throw new NotFoundException("Fail to find matching comment")
+            if(!parentComment?.postId || !post){
+                throw new NotFoundException("Fail to find matching comment or Post")
+            }
+            if (files?.length>1) {
+                throw new BadRequestException("You Can only upload one file");
             }
             if (!files?.length && !content?.trim()?.length) {
                 throw new BadRequestException("Must send at least one of attachment or content");
@@ -103,12 +113,11 @@ class CommentService {
                 throw new NotFoundException("some of mentioned accounts not founded")
             }
 
-            const assetsId = createOTP();
             let attachments: string[] = [];
             if (files?.length) {
                 attachments = await this.cloudService.uploadAssets({
                     files,
-                    path: `Post/${postId!.toString()}/Comment/${parentComment.assetsId}`,
+                    path: `Post/${post.folderId}/Comment/${parentComment.assetsId}`,
                 });
             }
 
@@ -117,11 +126,11 @@ class CommentService {
                     data: {
                         attachment: attachments,
                         author: user._id,
-                        assetsId,
                         content,
                         postId,
                         replyCommentId,
-                        mentions
+                        mentions,
+                        assetsId:parentComment.assetsId
                     },
                 });
                 return comment;
@@ -156,7 +165,7 @@ class CommentService {
                     search:search?.trim() || "",
                     searchField:"content",
                     sort:parseSort(sort),
-                    populate:populate
+                    populate:[{path:"replies"}]
                 }
             )
             return  data;
@@ -174,6 +183,9 @@ class CommentService {
                     {
                         path: "postId",
                         match: { ...(await this.postService.getPrivacy(user)) },
+                    },
+                    {
+                        path:"replyCommentId"
                     }
                 ]
             }
@@ -184,14 +196,17 @@ class CommentService {
         return comment;
     }
 
-    async delete(commentId:string,user:HydratedDocument<Iuser>){
+    async delete(
+        commentId:string,
+        user:HydratedDocument<Iuser>
+    ){
         const comment = await this.commentRepo.findOne(
             {
                 _id: new mongoose.Types.ObjectId(commentId),
             }
         )as HydratedDocument<Icomment>
         
-        if (!comment || !comment.postId) {
+        if (!comment || !comment?.postId) {
             throw new NotFoundException("Comment not found or not authorized");
         }
         if(user._id.toString()!=comment.author.toString()){

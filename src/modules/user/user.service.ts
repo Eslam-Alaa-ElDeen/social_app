@@ -120,7 +120,7 @@ class UserService {
         files: Express.Multer.File[]
     ): Promise<string[]> {
         const oldImage=user.image
-        const imagesUrl = await this.cloudService.uploadAssets({ files, path: `User/${user._id.toString()}/profile/cover` });
+        const imagesUrl = await this.cloudService.uploadAssets({ files, path: `User/${user._id.toString()}/cover` });
         user.coverImages = imagesUrl;
         await user.save();
         console.log({imagesUrl})

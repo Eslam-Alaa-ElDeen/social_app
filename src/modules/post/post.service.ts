@@ -70,7 +70,7 @@ class PostService {
         const folderId=createOTP()
         let attachments:string[]=[]
         if(files?.length){
-            attachments=await this.cloudService.uploadAssets({files,path:`post/${folderId}`})
+            attachments=await this.cloudService.uploadAssets({files,path:`Post/${folderId}`})
         }
         const post=await this.postRepo.createOne({
             data:{
@@ -80,7 +80,7 @@ class PostService {
                 mentions,
                 sharedBy,
                 privacy,
-                allowShare:(allowShare=="true")?true:false,
+                allowShare:(allowShare=="false")?false:true,
                 folderId
             }
         })
@@ -125,7 +125,7 @@ class PostService {
 
         let newAttachments:string[]=[];
         if(files?.length){
-            newAttachments=await this.cloudService.uploadAssets({files,path:`post/${post.folderId}`})
+            newAttachments=await this.cloudService.uploadAssets({files,path:`Post/${post.folderId}`})
         }
         let allowShareBool:boolean|undefined=true;
         if(allowShare=="true")

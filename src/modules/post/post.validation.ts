@@ -6,9 +6,9 @@ import { PrivacyEnum, ReactionEnum } from "../../common/utils/index.js";
 export const createPostSchema ={
     body:zod.object({
         content: zod.string().min(5,"content to short").max(5000).optional(),
-        author:generalRules.id,
+        author:generalRules.id.optional(),
         mentions:zod.array(generalRules.id).min(1).max(5).optional().transform((arr) => [...new Set(arr)]),
-        allowShare:zod.boolean().default(true),
+        allowShare:zod.string(),
         privacy:zod.enum(PrivacyEnum).default(PrivacyEnum.public),
         sharedBy:zod.array(generalRules.id).min(1).max(5).optional(),
     }),

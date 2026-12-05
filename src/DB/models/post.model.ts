@@ -71,8 +71,7 @@ const postSchema = new mongoose.Schema<Ipost>(
 postSchema.virtual("comments",{
     localField:"_id",
     foreignField:"postId",
-    ref:"Comment",
-    justOne:true
+    ref:"Comment"
 })
 
 

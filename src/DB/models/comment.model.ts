@@ -13,7 +13,7 @@ const commentSchema = new mongoose.Schema<Icomment>(
         content:{
             type:String,
             maxLength:800,
-            minLength:5,
+            minLength:1,
             required:function(this){
                 return !this?.attachment?.length
             }
@@ -42,14 +42,15 @@ const commentSchema = new mongoose.Schema<Icomment>(
         timestamps: true,
         strict: true,
         strictQuery: true,
+        toJSON:{virtuals:true},
+        toObject:{virtuals:true}
     }
 );
 
 commentSchema.virtual("replies",{
     localField:"_id",
-    foreignField:"commentId",
-    ref:"Comment",
-    justOne:true
+    foreignField:"replyCommentId",
+    ref:"Comment"
 })
 
 export const commentModel =
