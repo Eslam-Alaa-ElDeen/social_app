@@ -9,6 +9,7 @@ import {PORT } from './config/config.service';
 import { RedisInstance } from './DB/redis.connection';
 import { notificationService } from './common/service/notification.service.js';
 const app:express.Application=express()
+app.set("trust proxy", 1);
 const port:number=PORT||9000;
 
 const limiter=rateLimit({
