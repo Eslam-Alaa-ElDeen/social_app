@@ -99,7 +99,26 @@ class FollowService {
         if (!deletedFollow) {
             throw new BadRequestException("You are not following this user");
         }
-
+        await Promise.all([
+            notificationService.deleteNotification({
+                type: NotificationTypeEnum.followRequest,
+                sender: follower,
+                recipient: following,
+                target: follower,
+            }),
+            notificationService.deleteNotification({
+                type: NotificationTypeEnum.follow,
+                sender: follower,
+                recipient: following,
+                target: follower,
+            }),
+            notificationService.deleteNotification({
+                type: NotificationTypeEnum.followAccepted,
+                sender: following,
+                recipient: follower,
+                target: following,
+            }),
+        ]);
         return deletedFollow;
     }
 

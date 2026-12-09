@@ -358,7 +358,7 @@ class PostService {
         let post=await this.postRepo.findOne({
             _id:new mongoose.Types.ObjectId(postId),
             author:user._id
-        })
+        }) as HydratedDocument<Ipost>
 
         if(!post){
             throw new NotFoundException("Invalid Post Id or Not Authorized")
@@ -369,7 +369,9 @@ class PostService {
         })
         
         const commentKeys:string[]=[]
+        const commentIds:Types.ObjectId[]=[]
         for (const comment of comments) {
+            commentIds.push(comment._id)
             if(Array.isArray(comment.attachment) && comment.attachment.length > 0){
                 commentKeys.push(...comment.attachment);
             }
@@ -392,6 +394,9 @@ class PostService {
                 author:user._id
             }
         })
+
+        const targetIds=[post._id,...commentIds]
+        await notificationService.deleteNotificationsByTargets({target:targetIds})
         return deletedPost;
     }
 

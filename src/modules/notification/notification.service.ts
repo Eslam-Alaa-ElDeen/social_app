@@ -159,6 +159,21 @@ class NotificationService {
                 console.error(error);
             }
     }
+    async deleteNotificationsByTargets(
+        {  target }:
+        {
+            target: Types.ObjectId[],
+        }
+    ) {
+            try {
+                await this.notificationRepo.deleteMany({
+                    filter:{
+                        targetId:{$in:target}
+                }})
+            } catch (error) {
+                console.error(error);
+            }
+    }
 
 }
 

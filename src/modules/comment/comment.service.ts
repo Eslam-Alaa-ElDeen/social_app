@@ -262,7 +262,8 @@ class CommentService {
                 ]}
             }
         })
-
+        const targetIds=[comment._id,...replyCommentsIds]
+        await notificationService.deleteNotificationsByTargets({target:targetIds})
         return deletedComments;
     }
 
