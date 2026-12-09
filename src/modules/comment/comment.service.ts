@@ -355,10 +355,23 @@ class CommentService {
         user: HydratedDocument<Iuser>,
         commentId: string
     ) {
+        const existing = await this.commentRepo.findOne({ _id: commentId });
+        if (!existing) {
+            throw new NotFoundException("Fail to find this comment");
+        }
+
+        const post = await this.postRepo.findOne({
+            _id: existing.postId,
+            ...(await this.postService.getPrivacy(user)),
+        });
+
+        if (!post) {
+            throw new NotFoundException("Fail to find this comment");
+        }
+
         const comment = await this.commentRepo.findOneAndUpdate(
             {
                 _id: commentId,
-                ...(await this.postService.getPrivacy(user)),
             },
             [
                 {

@@ -19,7 +19,9 @@ const userSchema = new mongoose.Schema<Iuser>(
         min: 2,
         max: 44,
         trim: true,
-        required: true,
+        required: function (this: any) {
+            return this.provider === ProviderEnum.SYSTEM;
+        },
     },
     email: {
         type: String,
@@ -28,7 +30,9 @@ const userSchema = new mongoose.Schema<Iuser>(
     },
     age: {
         type: Number,
-        required: true,
+        required: function (this: any) {
+            return this.provider === ProviderEnum.SYSTEM;
+        },
     },
     phone: {
         type: String,
@@ -36,7 +40,9 @@ const userSchema = new mongoose.Schema<Iuser>(
     },
     password: {
         type: String,
-        required: true,
+        required: function (this: any) {
+            return this.provider === ProviderEnum.SYSTEM;
+        },
         trim: true,
     },
     role: {

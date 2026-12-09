@@ -257,7 +257,7 @@ class AuthService{
         }
 
         const doc = user as HydratedDocument<Iuser>;
-        doc.password = await Hash(newPassword, SALT);
+        doc.password = newPassword;
         doc.changeCredentialTime = new Date();
         await doc.save();
         const userId = doc._id.toString();
