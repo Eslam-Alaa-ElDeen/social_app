@@ -37,7 +37,7 @@ class CommentService {
             const post = await this.postRepo.findOne({
                 _id: postId?.toString()!,
                 ...(await this.postService.getPrivacy(user)),
-            });
+            }) as HydratedDocument<Ipost>;
             if (!post) {
                 throw new NotFoundException("Invalid PostId");
             }
@@ -62,9 +62,9 @@ class CommentService {
                     path: `Post/${post.folderId}/Comment/${assetsId}`,
                 });
             }
-
+            let comment
             try {
-                const comment = await this.commentRepo.createOne({
+                comment = await this.commentRepo.createOne({
                     data: {
                         attachment: attachments,
                         author: user._id,
@@ -74,13 +74,26 @@ class CommentService {
                         mentions
                     },
                 });
-                return comment;
+
             } catch (err) {
                 if (attachments?.length) {
                     await this.cloudService.deleteAssets({Keys:attachments}).catch(() => null);
                 }
                 throw err;
             }
+
+            await notificationService.makeNotification({
+                type:NotificationTypeEnum.comment,
+                sender:user._id,
+                recipient:post.author as Types.ObjectId,
+                target:post._id,
+                body:`${user.fullName} commented on your post`,
+                targetModel:NotificationTargetEnum.post,
+                title:"New comment"
+            })
+            
+
+            return comment;
     }
 
     async reply(
@@ -93,10 +106,11 @@ class CommentService {
                 _id:new mongoose.Types.ObjectId(replyCommentId)
             },{
                 populate:[{path:"postId",match:{...(await this.postService.getPrivacy(user))}}]
-            })
+            })as HydratedDocument<Icomment>
+
             const post=await this.postRepo.findOne({
                 _id:parentComment?.postId
-            })
+            })as HydratedDocument<Ipost>
 
             if(!parentComment?.postId || !post){
                 throw new NotFoundException("Fail to find matching comment or Post")
@@ -121,26 +135,36 @@ class CommentService {
                     path: `Post/${post.folderId}/Comment/${parentComment.assetsId}`,
                 });
             }
-
+            let comment
             try {
-                const comment = await this.commentRepo.createOne({
+                comment = await this.commentRepo.createOne({
                     data: {
                         attachment: attachments,
                         author: user._id,
                         content,
-                        postId,
+                        postId:post._id,
                         replyCommentId,
                         mentions,
                         assetsId:parentComment.assetsId
                     },
                 });
-                return comment;
+
             } catch (err) {
                 if (attachments?.length) {
-                    await this.cloudService.deleteAssets?.({Keys:attachments}).catch(() => null);
+                    await this.cloudService.deleteAssets({Keys:attachments}).catch(() => null);
                 }
                 throw err;
             }
+            await notificationService.makeNotification({
+                type:NotificationTypeEnum.reply,
+                sender:user._id,
+                recipient:parentComment.author as Types.ObjectId,
+                target:parentComment._id,
+                body:`${user.fullName} replied on your comment`,
+                targetModel:NotificationTargetEnum.comment,
+                title:"New reply"
+            })
+            return comment;
     }
 
     async list(
