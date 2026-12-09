@@ -9,7 +9,10 @@ import { cloudInstance, CloudService } from "../../common/service/s3.service.js"
 import { NotificationRepo } from "../../DB/repositories/notification.repo.js";
 import { Iuser } from "../../common/interface/user.interfasce.js";
 import { parseSort } from "../../common/utils/sort.js";
-import { BadRequestException, NotFoundException } from "../../common/exception/app.exception.js";
+import { BadRequestException, ForbiddenException, NotFoundException } from "../../common/exception/app.exception.js";
+import { NotificationTargetEnum, NotificationTypeEnum } from "../../common/utils/index.js";
+import { Types } from "mongoose";
+import { fcmService } from "../../common/service/notification.service.js";
 
 
 class NotificationService {
@@ -20,6 +23,7 @@ class NotificationService {
     private readonly notificationRepo =new NotificationRepo()
     private readonly cacheService = RedisInstance;
     private readonly cloudService: CloudService = cloudInstance;
+    private readonly fcmService = fcmService;
 
     constructor() {}
 
@@ -78,6 +82,54 @@ class NotificationService {
         return "Notifications marked as read successfully";
     }
 
+    async makeNotification(
+        { type, sender, recipient, target, body, title, imageUrl, targetModel }:
+        {
+            type: NotificationTypeEnum,
+            sender: Types.ObjectId,
+            recipient: Types.ObjectId,
+            target: Types.ObjectId,
+            body: string,
+            title: string,
+            imageUrl?: string,
+            targetModel: NotificationTargetEnum
+        }
+    ) {
+        if (sender.equals(recipient)) return;
+        try {
+            await this.notificationRepo.createOne({
+                data: {
+                    recipientId: recipient,
+                    senderId: sender,
+                    targetModel,
+                    type,
+                    targetId: target
+                }
+            });
+
+            const tokens = await this.fcmService.getFCMs({ userId: recipient });
+            if (tokens.length === 0) return;
+
+            const notification = imageUrl?.length
+                ? { body, title, imageUrl }
+                : { body, title };
+
+            const results = await this.fcmService.sendNotifications({ tokens, notification });
+
+            for (let i = 0; i < results.length; i++) {
+                const result = results[i]!;
+                if (result.status === "rejected") {
+                    const code = (result.reason as { code?: string })?.code;
+                    console.error("FCM send failed:", code ?? result.reason);
+                }
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
 }
+
+
 
 export default new NotificationService();

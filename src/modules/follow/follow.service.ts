@@ -2,18 +2,19 @@ import { UserRepo } from "../../DB/repositories/user.repo.js";
 import mongoose, { HydratedDocument, mongo } from "mongoose";
 
 import { FollowRepo } from "../../DB/repositories/follow.repo.js";
-import { BadRequestException, ConflictException, UnauthorizedException } from "../../common/exception/app.exception.js";
+import { AppException, BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from "../../common/exception/app.exception.js";
 import { Iuser } from "../../common/interface/user.interfasce.js";
-import { ProfileStatus } from "../../common/utils/index.js";
+import { NotificationTargetEnum, NotificationTypeEnum, ProfileStatus } from "../../common/utils/index.js";
 import { FollowStatus } from "../../common/utils/enum/follow.enum.js";
-
+import { NotificationRepo } from "../../DB/repositories/notification.repo.js";
+import notificationService from "../notification/notification.service.js";
 
 class FollowService {
     private readonly userRepo = new UserRepo();
     private readonly followRepo =new FollowRepo()
+    private readonly notificationRepo =new NotificationRepo()
 
     constructor() {}
-
     async follow(user:HydratedDocument<Iuser>,{followerId,followingId}:{followerId:string,followingId:string}) {
         if (user._id.toString()!=followerId) {
             throw new UnauthorizedException("You are not authorized to perform this action")
@@ -41,7 +42,6 @@ class FollowService {
         if (existingFollow) {
             throw new BadRequestException("you already following this user")
         }
-
         const createFollow=await this.followRepo.create({
             data:{
                 followerId:follower,
@@ -52,9 +52,26 @@ class FollowService {
         if(existUser.profileStatus==ProfileStatus.private){
             createFollow.status=FollowStatus.pending
             await createFollow.save()
+            await notificationService.makeNotification({
+                type:NotificationTypeEnum.followRequest,
+                sender:follower,
+                recipient:following,
+                body:`${user.fullName} wants to follow you`,
+                target:follower,
+                targetModel:NotificationTargetEnum.user,
+                title:"New follow request"
+            })
             return "Follow request sent"
         }
-
+        await notificationService.makeNotification({
+            type:NotificationTypeEnum.follow,
+            sender:follower,
+            recipient:following,
+            body:`${user.fullName} follows you`,
+            target:follower,
+            targetModel:NotificationTargetEnum.user,
+            title:"New follow"
+        })
         return createFollow
     }
 

@@ -1,6 +1,6 @@
 import { RedisInstance } from "../../DB/redis.connection.js";
 import { UserRepo } from "../../DB/repositories/user.repo.js";
-import mongoose, { HydratedDocument, PopulateOption } from "mongoose";
+import mongoose, { HydratedDocument, PopulateOption, Types } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce.js";
 import {
     JwtPayloadType,
@@ -9,7 +9,7 @@ import {
 } from "../../common/service/token.service.js";
 import { ACCESS_TOKEN_EXPIRES_IN } from "../../config/config.service.js";
 import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from "../../common/exception/app.exception.js";
-import { FileTypeEnum, LogoutTypeEnum, ProfileStatus } from "../../common/utils/index.js";
+import { FileTypeEnum, LogoutTypeEnum, NotificationTargetEnum, NotificationTypeEnum, ProfileStatus } from "../../common/utils/index.js";
 import { cloudInstance, CloudService } from "../../common/service/s3.service.js";
 import { IFindOptions } from "../../common/interface/DBRepo.interface.js";
 import { parseSort } from "../../common/utils/sort.js";
@@ -18,6 +18,7 @@ import { FollowStatus } from "../../common/utils/enum/follow.enum.js";
 import { email, superRefine } from "zod";
 import { Decrypt } from "../../common/security/encryption.security.js";
 import { log } from "node:console";
+import notificationService from "../notification/notification.service.js";
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
 class UserService {
@@ -304,6 +305,16 @@ class UserService {
         if (!request) {
             throw new NotFoundException("Follow request not found or already handled");
         }
+
+        await notificationService.makeNotification({
+            type:NotificationTypeEnum.followAccepted,
+            sender:user._id,
+            recipient:new Types.ObjectId(followerId),
+            body:`${user.fullName} accepted your follow request`,
+            target:user._id,
+            targetModel:NotificationTargetEnum.user,
+            title:"Request accepted"
+        })
     }
     async rejectRequest({followerId}:{followerId:string},user:HydratedDocument<Iuser>){
         const request=await this.followRepo.findOneAndDelete({

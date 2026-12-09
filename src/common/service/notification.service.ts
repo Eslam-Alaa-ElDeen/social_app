@@ -74,4 +74,4 @@ export class NotificationService{
 }
 
 
-export const notificationService= new NotificationService()
+export const fcmService= new NotificationService()

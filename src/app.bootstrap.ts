@@ -7,7 +7,7 @@ import { authRouter, commentRouter, followRouter, postRouter, userRouter,notific
 import { AppException } from './common/exception';
 import {PORT } from './config/config.service';
 import { RedisInstance } from './DB/redis.connection';
-import { notificationService } from './common/service/notification.service.js';
+import { fcmService } from './common/service/notification.service.js';
 const app:express.Application=express()
 app.set("trust proxy", 1);
 const port:number=PORT||9000;
@@ -37,7 +37,7 @@ export const bootstrap=async()=>{
     app.post("/send-notification",async(req:express.Request,res:express.Response,next:express.NextFunction)=>{
         const token=req.body.token
         console.log({token})
-        await notificationService.sendNotification({token,notification:{body:"mohamed salah 3mk",title:"fantasy"}})
+        await fcmService.sendNotification({token,notification:{body:"mohamed salah 3mk",title:"fantasy"}})
         return res.status(200).json({message:"done"})
     })
 

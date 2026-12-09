@@ -12,13 +12,13 @@ import { ProviderEnum } from "../../common/utils/index.js"
 import {randomUUID}from"node:crypto"
 import { JwtPayloadType, tokenService } from "../../common/service/token.service.js"
 import { OAuth2Client, TokenPayload } from "google-auth-library"
-import { notificationService } from "../../common/service/notification.service.js"
+import { fcmService } from "../../common/service/notification.service.js"
 
 class AuthService{
     private readonly userRepo=new UserRepo();
     private readonly cacheService=RedisInstance;
     private client: OAuth2Client= new OAuth2Client();
-    private notificationService= notificationService
+    private fcmService= fcmService
 
     constructor(){}
 
@@ -190,8 +190,8 @@ class AuthService{
             throw new NotFoundException("email or password not valid");
         }
 
-        await this.notificationService.sendNotifications({
-            tokens:await this.notificationService.getFCMs({userId:user._id}),
+        await this.fcmService.sendNotifications({
+            tokens:await this.fcmService.getFCMs({userId:user._id}),
             notification:{
                 title:"login session",
                 body:"new login"
@@ -199,7 +199,7 @@ class AuthService{
         })
 
         if(inputs.FCM){
-            await this.notificationService.addFCM({
+            await this.fcmService.addFCM({
                 userId:user._id,
                 FCM: inputs.FCM
             })

@@ -1,6 +1,5 @@
 import * as zod from "zod";
 import { generalRules } from "../../common/utils/generelRules.js";
-import mongoose from "mongoose";
 
 export const notificationListSchema = {
     query: zod.object({
