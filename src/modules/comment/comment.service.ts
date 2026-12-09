@@ -6,14 +6,15 @@ import { RedisInstance } from "../../DB/redis.connection.js";
 import { tokenService, TokenService } from "../../common/service/token.service.js";
 import { cloudInstance, CloudService } from "../../common/service/s3.service.js";
 import { CommentRepo } from "../../DB/repositories/comment.repo.js";
-import mongoose, { HydratedDocument } from "mongoose";
+import mongoose, { HydratedDocument, Types } from "mongoose";
 import { Iuser } from "../../common/interface/user.interfasce.js";
 import { Icomment } from "../../common/interface/comment.interface.js";
 import { BadRequestException, NotFoundException, UnauthorizedException } from "../../common/exception/app.exception.js";
-import { createOTP } from "../../common/utils/index.js";
+import { createOTP, NotificationTargetEnum, NotificationTypeEnum } from "../../common/utils/index.js";
 import postService from "../post/post.service.js";
 import { parseSort } from "../../common/utils/sort.js";
 import { Ipost } from "../../common/interface/post.interface.js";
+import notificationService from "../notification/notification.service.js";
 
 
 class CommentService {
@@ -451,6 +452,26 @@ class CommentService {
 
         if (!comment) {
             throw new NotFoundException("Fail to find this comment");
+        }
+
+        const targetReact=existing?.reactions?.filter((react)=> react.createdBy.toString()==user._id.toString())??[]
+        if(targetReact[0]?.reaction==reaction){
+            await notificationService.deleteNotification({
+                type:NotificationTypeEnum.commentReaction,
+                sender:user._id,
+                recipient:comment.author as Types.ObjectId,
+                target:comment._id
+            })
+        }else{
+            await notificationService.makeNotification({
+                type:NotificationTypeEnum.commentReaction,
+                sender:user._id,
+                recipient:comment.author as Types.ObjectId,
+                target:comment._id,
+                body:`${user.fullName} reacted with "${reaction}" to your comment`,
+                targetModel:NotificationTargetEnum.comment,
+                title:"New reaction"
+            })
         }
         return comment;
     }

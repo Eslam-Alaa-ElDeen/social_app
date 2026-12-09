@@ -1,5 +1,5 @@
 import { UserRepo } from "../../DB/repositories/user.repo";
-import mongoose, { HydratedDocument} from "mongoose";
+import mongoose, { HydratedDocument, Types} from "mongoose";
 
 import { FollowRepo } from "../../DB/repositories/follow.repo";
 import { PostRepo } from "../../DB/repositories/post.repo";
@@ -9,11 +9,11 @@ import { RedisInstance } from "../../DB/redis.connection.js";
 import { tokenService, TokenService } from "../../common/service/token.service.js";
 import { cloudInstance, CloudService } from "../../common/service/s3.service.js";
 import { BadRequestException, NotFoundException } from "../../common/exception/app.exception.js";
-import { createOTP, PrivacyEnum, ReactionEnum } from "../../common/utils/index.js";
+import { createOTP, NotificationTargetEnum, NotificationTypeEnum, PrivacyEnum, ReactionEnum } from "../../common/utils/index.js";
 import { parseSort } from "../../common/utils/sort.js";
 import { FollowStatus } from "../../common/utils/enum/follow.enum.js";
 import { CommentRepo } from "../../DB/repositories/comment.repo.js";
-
+import notificationService from "../notification/notification.service.js";
 
 class PostService {
     private readonly userRepo = new UserRepo();
@@ -224,10 +224,19 @@ class PostService {
         user: HydratedDocument<Iuser>,
         postId: string
     ) {
+
+        const prePost=await this.postRepo.findOne({
+            _id: postId,
+            ...(await this.getPrivacy(user))
+        })as HydratedDocument<Ipost>
+        if (!prePost) {
+            throw new NotFoundException("Fail to find this post");
+        }
+
+
         const post = await this.postRepo.findOneAndUpdate(
             {
                 _id: postId,
-                ...(await this.getPrivacy(user)),
             },
             [
                 {
@@ -307,6 +316,26 @@ class PostService {
 
         if (!post) {
             throw new NotFoundException("Fail to find this post");
+        }
+
+        const targetReact=prePost?.reactions?.filter((react)=> react.createdBy.toString()==user._id.toString())??[]
+        if(targetReact[0]?.reaction==reaction){
+            await notificationService.deleteNotification({
+                type:NotificationTypeEnum.postReaction,
+                sender:user._id,
+                recipient:prePost.author as Types.ObjectId,
+                target:prePost._id
+            })
+        }else{
+            await notificationService.makeNotification({
+                type:NotificationTypeEnum.postReaction,
+                sender:user._id,
+                recipient:prePost.author as Types.ObjectId,
+                target:prePost._id,
+                body:`${user.fullName} reacted with "${reaction}" to your post`,
+                targetModel:NotificationTargetEnum.post,
+                title:"New reaction"
+            })
         }
         return post;
     }

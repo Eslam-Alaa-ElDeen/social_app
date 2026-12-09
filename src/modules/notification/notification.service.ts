@@ -13,6 +13,7 @@ import { BadRequestException, ForbiddenException, NotFoundException } from "../.
 import { NotificationTargetEnum, NotificationTypeEnum } from "../../common/utils/index.js";
 import { Types } from "mongoose";
 import { fcmService } from "../../common/service/notification.service.js";
+import { Inotification } from "../../common/interface/notification.interface.js";
 
 
 class NotificationService {
@@ -96,36 +97,67 @@ class NotificationService {
         }
     ) {
         if (sender.equals(recipient)) return;
-        try {
-            await this.notificationRepo.createOne({
-                data: {
-                    recipientId: recipient,
-                    senderId: sender,
-                    targetModel,
-                    type,
-                    targetId: target
+            try {
+                if(type===NotificationTypeEnum.postReaction || type===NotificationTypeEnum.commentReaction){
+                    await this.notificationRepo.findOneAndDelete({
+                        senderId:sender,
+                        recipientId:recipient,
+                        type,
+                        targetId:target
+                    })
                 }
-            });
 
-            const tokens = await this.fcmService.getFCMs({ userId: recipient });
-            if (tokens.length === 0) return;
+                await this.notificationRepo.createOne({
+                    data: {
+                        recipientId: recipient,
+                        senderId: sender,
+                        targetModel,
+                        type,
+                        targetId: target
+                    }
+                });
 
-            const notification = imageUrl?.length
-                ? { body, title, imageUrl }
-                : { body, title };
 
-            const results = await this.fcmService.sendNotifications({ tokens, notification });
+                const tokens = await this.fcmService.getFCMs({ userId: recipient });
+                if (tokens.length === 0) return;
 
-            for (let i = 0; i < results.length; i++) {
-                const result = results[i]!;
-                if (result.status === "rejected") {
-                    const code = (result.reason as { code?: string })?.code;
-                    console.error("FCM send failed:", code ?? result.reason);
+                const notification = imageUrl?.length
+                    ? { body, title, imageUrl }
+                    : { body, title };
+
+                const results = await this.fcmService.sendNotifications({ tokens, notification });
+
+                for (let i = 0; i < results.length; i++) {
+                    const result = results[i]!;
+                    if (result.status === "rejected") {
+                        const code = (result.reason as { code?: string })?.code;
+                        console.error("FCM send failed:", code ?? result.reason);
+                    }
                 }
+            } catch (error) {
+                console.error(error);
             }
-        } catch (error) {
-            console.error(error);
+    }
+    async deleteNotification(
+        { type, sender, recipient, target }:
+        {
+            type: NotificationTypeEnum,
+            sender: Types.ObjectId,
+            recipient: Types.ObjectId,
+            target: Types.ObjectId,
         }
+    ) {
+        if (sender.equals(recipient)) return;
+            try {
+                await this.notificationRepo.findOneAndDelete({
+                    senderId:sender,
+                    recipientId:recipient,
+                    type,
+                    targetId:target
+                })
+            } catch (error) {
+                console.error(error);
+            }
     }
 
 }
