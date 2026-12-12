@@ -68,3 +68,53 @@ export const authentication = (tokenType: TOKEN_TYPE = TOKEN_TYPE.access) => {
         }
     };
 };
+
+
+export const authenticationGQL = async ({tokenType=TOKEN_TYPE.access,req}: {tokenType?:TOKEN_TYPE,req:Request}) => {
+        const userRepo=new UserRepo()
+        const signature = getTokenSignature(tokenType);
+        const { authorization } = req.headers;
+
+        if (!authorization) {
+            throw new UnauthorizedException("UnAuthorized account");
+        }
+
+        const [key, credential] = authorization.split(" ");
+
+        if (!key || !credential || key.toLowerCase() !== "bearer") {
+            throw new UnauthorizedException("UnAuthorized account");
+        }
+
+        const payload = await tokenService.verifyToken({
+            payload: credential,
+            secret: signature
+        });
+
+        const userId = payload?.user?.sub ?? payload?.sub;
+        if (!userId) {
+            throw new BadRequestException("missing token payload");
+        }
+
+        const user = await userRepo.findById(userId);
+
+        if (!user) {
+            throw new NotFoundException("invalid account");
+        }
+
+        if (await RedisInstance.getValue(tokenService.revokeTokenKey(payload))) {
+            throw new UnauthorizedException("you are logged out pls login again");
+        }
+
+        if (
+            user.changeCredentialTime &&
+            payload.iat &&
+            user.changeCredentialTime.getTime() > payload.iat * 1000
+        ) {
+            throw new UnauthorizedException("you are logged out pls login again");
+        }
+
+        const userGQL = user as HydratedDocument<Iuser>;
+        const payloadGQL = payload;
+
+        return {userGQL,payloadGQL}
+    };

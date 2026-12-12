@@ -399,7 +399,20 @@ class PostService {
         await notificationService.deleteNotificationsByTargets({target:targetIds})
         return deletedPost;
     }
+// ==========================================================================gql
 
+    async getPostGQL(postId:string){
+        const post=await this.postRepo.findOne({
+            _id:postId,
+        },{
+            populate:[{path:"author",select:"fName lName age"}]
+        })
+
+        if(!post){
+            throw new NotFoundException("Invalid Post Id")
+        }
+        return post;
+    }
 }
 
 export default new PostService();

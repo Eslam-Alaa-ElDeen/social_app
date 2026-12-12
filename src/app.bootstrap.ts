@@ -7,7 +7,9 @@ import { authRouter, commentRouter, followRouter, postRouter, userRouter,notific
 import { AppException } from './common/exception';
 import {PORT } from './config/config.service';
 import { RedisInstance } from './DB/redis.connection';
-import { fcmService } from './common/service/notification.service.js';
+import { GraphQLInt, GraphQLList, GraphQLNonNull, GraphQLObjectType, GraphQLSchema, GraphQLString } from 'graphql';
+import { createHandler } from 'graphql-http/lib/use/express';
+import { schema_gql } from './modules/graphql/graphql.schema.js';
 const app:express.Application=express()
 app.set("trust proxy", 1);
 const port:number=PORT||9000;
@@ -34,12 +36,9 @@ export const bootstrap=async()=>{
     app.use("/notification",notificationRouter)
     app.use("/uploads",express.static("./uploads"))
 
-    app.post("/send-notification",async(req:express.Request,res:express.Response,next:express.NextFunction)=>{
-        const token=req.body.token
-        console.log({token})
-        await fcmService.sendNotification({token,notification:{body:"mohamed salah 3mk",title:"fantasy"}})
-        return res.status(200).json({message:"done"})
-    })
+
+
+    app.use("/graphql",createHandler({schema:schema_gql,context:(req)=>({req})}))
 
     app.listen(port,()=>{
         console.log("app is listen on port ",port);
