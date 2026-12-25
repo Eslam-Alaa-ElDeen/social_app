@@ -56,12 +56,29 @@ class UserService {
         (u.profileStatus ?? ProfileStatus.public) === ProfileStatus.private,
     };
   }
-  async profile(user: Iuser) {
+  async profile(user: HydratedDocument<Iuser>) {
+
+    const followingList=await this.followRepo.find({
+        followerId:user._id,
+        status:FollowStatus.accepted
+    })
+    const followingIds=followingList.map((ele)=>ele.followingId)
+    
+    const friendsList=await this.followRepo.find({
+        followerId:{$in:[...followingIds]},
+        followingId:user._id,
+        status:FollowStatus.accepted
+    },{
+      populate:[{path:"followerId"}]
+    })
+
+    const friends=friendsList.map(friend=>(friend.followerId))
     return {
       name: `${user.fName} ${user.lName}`,
       email: user.email,
       gender: user.gender,
       image: user.image ?? null,
+      friends:friends
     };
   }
 

@@ -201,8 +201,8 @@ router.patch(
 router.get(
     "/image/*path",
     Validation(profileImageSchema),
-    authentication(TOKEN_TYPE.access),
-    authorization([RoleEnum.admin, RoleEnum.user]),
+    // authentication(TOKEN_TYPE.access),
+    // authorization([RoleEnum.admin, RoleEnum.user]),
     async(req:express.Request,res:express.Response,next:express.NextFunction)=>{
         const key=(req.params.path as string[]).join("/")
         const {download="false",filename=(req.params.path as string[]).pop()}=req.query as {download?:"true"|"false",filename?:string}
