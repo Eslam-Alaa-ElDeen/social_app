@@ -68,3 +68,7 @@ export const getPostSchema ={
         postId:generalRules.id
     })
 }
+
+export const getPostGQLSchema=zod.object({
+    id:generalRules.id
+})

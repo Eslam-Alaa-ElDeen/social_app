@@ -2,6 +2,7 @@
 import { NextFunction, Request, Response } from "express";
 import type { ZodType } from "zod";
 import { AppException } from "../common/exception/app.exception.js";
+import { GraphQLError } from "graphql";
 
 type ReqType = "body" | "params" | "query";
 type SchemaType = Partial<Record<ReqType, ZodType>>;
@@ -34,3 +35,17 @@ export const Validation = (schema: SchemaType) => {
         next();
     };
 };
+
+export const validationGQL=(schema:ZodType,data:any)=>{
+    const result=schema.safeParse(data)
+
+    if(result.error?.message){
+        throw new GraphQLError("Validation Error",{
+            extensions:{
+                message:JSON.parse(result.error.message)
+            }
+        })
+    }
+
+    return true
+}

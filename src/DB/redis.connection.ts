@@ -1,5 +1,6 @@
 import { createClient, RedisClientType } from "redis"
 import { REDIS_URI } from "../config/config.service.js";
+import { Types } from "mongoose";
 
 export class RedisService{
     private readonly redisClient:RedisClientType
@@ -20,7 +21,6 @@ export class RedisService{
         await this.redisClient.connect()
         console.log("redis connection stablish successfully");
     }
-
     
     setValue = async ({ key, value, ttl }:{key:string,value:string,ttl:number}) => {
         try {
@@ -35,7 +35,6 @@ export class RedisService{
             throw error;
         }
     }
-
 
     updateValue = async ({ key, value,ttl}: {
         key: string;
@@ -63,7 +62,6 @@ export class RedisService{
             throw error;
         }
     };
-
 
     getValue = async (key:string) => {
         try {
@@ -148,6 +146,30 @@ export class RedisService{
     }
 
     async sCard({ key }: { key: string }) {
+        return await this.redisClient.sCard(key);
+    }
+
+    socketKey(userId:Types.ObjectId){
+        return `Socket::${userId.toString()}`
+    }
+
+    async socketAdd({ id, value }: { id: Types.ObjectId, value: string }) {
+        const key=this.socketKey(id)
+        return await this.redisClient.sAdd(key, value);
+    }
+
+    async socketRem({ id, value }: { id: Types.ObjectId, value: string }) {
+        const key=this.socketKey(id)
+        return await this.redisClient.sRem(key, value);
+    }
+
+    async socketMembers({ id }: { id: Types.ObjectId }) {
+        const key=this.socketKey(id)
+        return await this.redisClient.sMembers(key);
+    }
+
+    async socketCard({ id }: { id: Types.ObjectId }) {
+        const key=this.socketKey(id)
         return await this.redisClient.sCard(key);
     }
 }

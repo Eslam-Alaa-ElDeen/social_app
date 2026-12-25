@@ -7,13 +7,58 @@ import { tokenService } from "../common/service/token.service.js";
 import { RedisInstance } from "../DB/redis.connection.js";
 import { HydratedDocument } from "mongoose";
 import { Iuser } from "../common/interface/user.interfasce.js";
-
+const userRepo=new UserRepo()
 const getTokenSignature = (tokenType: TOKEN_TYPE): string => {
     if (tokenType === TOKEN_TYPE.access) {
         return ACCESS_TOKEN_SIGNATURE;
     }
     return REFRESH_TOKEN_SIGNATURE;
 };
+
+
+export const decodeToken=async({authorization,tokenType= TOKEN_TYPE.access}:{
+    authorization:string,tokenType?: TOKEN_TYPE 
+})=>{
+    const [key, credential] = authorization.split(" ");
+    const signature = getTokenSignature(tokenType);
+
+    if (!key || !credential || key.toLowerCase() !== "bearer") {
+        throw new UnauthorizedException("UnAuthorized account");
+    }
+
+    const payload = await tokenService.verifyToken({
+        payload: credential,
+        secret: signature
+    });
+
+    const userId = payload?.user?.sub ?? payload?.sub;
+    if (!userId) {
+        throw new BadRequestException("missing token payload");
+    }
+
+    const user = await userRepo.findById(userId);
+
+    if (!user) {
+        throw new NotFoundException("invalid account");
+    }
+
+    if (await RedisInstance.getValue(tokenService.revokeTokenKey(payload))) {
+        throw new UnauthorizedException("you are logged out pls login again");
+    }
+
+    if (
+        user.changeCredentialTime &&
+        payload.iat &&
+        user.changeCredentialTime.getTime() > payload.iat * 1000
+    ) {
+        throw new UnauthorizedException("you are logged out pls login again");
+    }
+
+    const userReturn = user as HydratedDocument<Iuser>;
+    const payloadReturn = payload;
+
+    return {user:userReturn,payload:payloadReturn}
+}
 
 export const authentication = (tokenType: TOKEN_TYPE = TOKEN_TYPE.access) => {
     return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -26,43 +71,10 @@ export const authentication = (tokenType: TOKEN_TYPE = TOKEN_TYPE.access) => {
                 throw new UnauthorizedException("UnAuthorized account");
             }
 
-            const [key, credential] = authorization.split(" ");
-
-            if (!key || !credential || key.toLowerCase() !== "bearer") {
-                throw new UnauthorizedException("UnAuthorized account");
-            }
-
-            const payload = await tokenService.verifyToken({
-                payload: credential,
-                secret: signature
-            });
-
-            const userId = payload?.user?.sub ?? payload?.sub;
-            if (!userId) {
-                throw new BadRequestException("missing token payload");
-            }
-
-            const user = await userRepo.findById(userId);
-
-            if (!user) {
-                throw new NotFoundException("invalid account");
-            }
-
-            if (await RedisInstance.getValue(tokenService.revokeTokenKey(payload))) {
-                throw new UnauthorizedException("you are logged out pls login again");
-            }
-
-            if (
-                user.changeCredentialTime &&
-                payload.iat &&
-                user.changeCredentialTime.getTime() > payload.iat * 1000
-            ) {
-                throw new UnauthorizedException("you are logged out pls login again");
-            }
-
-            req.user = user as HydratedDocument<Iuser>;
-            req.payload = payload;
-            next();
+            const data=await decodeToken({authorization,tokenType})
+            req.user=data.user;
+            req.payload=data.payload;
+            next()
         } catch (error) {
             next(error)
         }
