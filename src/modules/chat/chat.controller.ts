@@ -9,7 +9,7 @@ import { Iuser } from "../../common/interface/user.interfasce.js";
 import { uploadMiddleware } from "../../middleware/multer.middleware.js";
 import { Validation } from "../../middleware/validation.middleware.js";
 import { fileTypeValidation, localFileUpload } from "../../common/utils/multer/local.multer.js";
-import { createGroupSchema } from "./chat.validation.js";
+import { createGroupSchema, getGroupSchema, viewChatSchema } from "./chat.validation.js";
 
 
 const Router=express.Router;
@@ -22,6 +22,7 @@ const router=Router({
 
 router.get('/',
     authentication(TOKEN_TYPE.access),
+    Validation(viewChatSchema),
     responseFormatter(
         async (
             req: express.Request,
@@ -45,6 +46,7 @@ router.get('/',
 ))
 router.get('/group/:groupId',
     authentication(TOKEN_TYPE.access),
+    Validation(getGroupSchema),
     responseFormatter(
         async (
             req: express.Request,

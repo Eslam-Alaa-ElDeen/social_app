@@ -42,6 +42,7 @@ class FollowService {
         if (existingFollow) {
             throw new BadRequestException("you already following this user")
         }
+        
         const createFollow=await this.followRepo.create({
             data:{
                 followerId:follower,

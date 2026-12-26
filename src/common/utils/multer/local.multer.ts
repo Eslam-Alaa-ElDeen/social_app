@@ -60,11 +60,9 @@ export const processFile = async ({
         throw new BadRequestException("Invalid file format" );
     }
 
-    // const uniqueFilePath = `${pathFolder}/${randomUUID()}.${result.ext}`;
-    // await fs.writeFile(resolve(uniqueFilePath), file.buffer);
-    if(file.path)
-        await unlink(file.path)
-    // file.finalPath = uniqueFilePath;
+    if (file?.path) {
+        await fs.unlink(file.path).catch(() => {});
+    }
     return file;
 };
 

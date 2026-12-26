@@ -10,6 +10,8 @@ import { FollowStatus } from "../../common/utils/enum/follow.enum.js";
 import {randomUUID}from"crypto"
 import { Request } from "express";
 import { cloudInstance, CloudService } from "../../common/service/s3.service.js";
+import type { ZodType } from "zod";
+import { sendGroupMessageSchema, sendMessageSchema } from "./chat.validation.js";
 
 
 //never send the whole user document to other users (it has the password hash)
@@ -148,13 +150,14 @@ class ChatService{
     }
 
     //==========socket=============
-    hiBack=async(data:any)=>{
-        console.log("=============================================================");
-        console.log(data)
-        console.log("=============================================================");
+
+    private parsePayload=<T>(schema:ZodType<T>,data:unknown):T=>{
+        const result=schema.safeParse(data)
+        if(!result.success)
+            throw new BadRequestException(result.error.issues[0]?.message,result.error.issues)
+        return result.data
     }
 
-    //io.to([]) sends to EVERY connected user, so skip when the user is offline
     private emitToSockets=(io:Server,socketIds:string[],event:string,payload:object)=>{
         if(socketIds.length)io.to(socketIds).emit(event,payload)
     }
@@ -167,23 +170,21 @@ class ChatService{
     })
 
     joinRoom=async({roomId}:{roomId:string},socket:Socket)=>{
-        console.log({roomId})
         const chat=await this.chatRepo.findOne({
             roomId:String(roomId),
             group:{$exists:true},
             participants:socket.data.user._id //members only
         })
         if(!chat)throw new NotFoundException("Group Not Found")
-        console.log("==================",roomId,"===================")
         await socket.join(chat.roomId)
     }
 
-    sendGroupMessage=async({content,groupId}:{content:any,groupId:any},socket:Socket,io:Server)=>{
-        if(!Types.ObjectId.isValid(groupId))throw new BadRequestException("Invalid Group Id")
+    sendGroupMessage=async(data:unknown,socket:Socket,io:Server)=>{
+        const {content,groupId}=this.parsePayload(sendGroupMessageSchema,data)
         const createdBy=socket.data.user._id
 
         const chat=await this.chatRepo.findOneAndUpdate({
-            _id:new Types.ObjectId(String(groupId)),
+            _id:new Types.ObjectId(groupId),
             participants:createdBy, //members only
             group:{$exists:true}
         },{
@@ -200,10 +201,13 @@ class ChatService{
         })
     }
 
-    sendMessage=async(data:{content:any,sendTo:any},socket:Socket,io:Server)=>{
-        const {content,sendTo}=data
-        if(!Types.ObjectId.isValid(sendTo))throw new BadRequestException("Invalid User Id")
+    sendMessage=async(data:unknown,socket:Socket,io:Server)=>{
+        const {content,sendTo}=this.parsePayload(sendMessageSchema,data)
         const createdBy=socket.data.user._id
+    
+        if (createdBy.toString() === sendTo.toString()) {
+            throw new BadRequestException("You cannot send a message to yourself");
+        }
 
         const user=await this.userRepo.findById(sendTo) as HydratedDocument<Iuser>
         if(!user)throw new NotFoundException("UserId Not Found")

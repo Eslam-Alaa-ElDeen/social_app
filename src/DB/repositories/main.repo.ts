@@ -161,7 +161,8 @@ export abstract class MainRepo<T> {
             search,
             searchField,
             sort,
-            populate
+            populate,
+            projection
         } = options;
 
         if (search && searchField) {
@@ -171,7 +172,7 @@ export abstract class MainRepo<T> {
             };
         }
 
-        let query = this.model.find(filter)
+        let query = this.model.find(filter,projection)
         
         if (sort) query = query.sort(sort);
         if (populate) query = query.populate(populate as PopulateOptions);

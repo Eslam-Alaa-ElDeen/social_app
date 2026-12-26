@@ -32,6 +32,7 @@ import { Decrypt } from "../../common/security/encryption.security.js";
 import notificationService from "../notification/notification.service.js";
 import { users } from "./gql/user.fields.js";
 import { ChatRepo } from "../../DB/repositories/chat.repo.js";
+import { socketInstance } from "../gateway/socket.gateway.js";
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
 class UserService {
@@ -68,13 +69,21 @@ class UserService {
         followingId:user._id,
         status:FollowStatus.accepted
     },{
-      populate:[{path:"followerId",select:"-password"}]
+      populate:[{path:"followerId",select:"fName lName fullName image"}]
     })
 
     const friends=friendsList.map(friend=>(friend.followerId))
     const groups=await this.chatRepo.find({
       participants:{$in:[user._id]},
       group:{$exists:true}
+    },{
+        projection: {
+          group: 1,
+          groupImage: 1,
+          participants: 1,
+          roomId: 1,
+          messages: { $slice: -1 }
+        },
     })
     return {
       user:{
@@ -113,6 +122,7 @@ class UserService {
       issuer,
     });
     await this.tokenService.createRevokeToken(payload);
+    socketInstance.closeSession(payload.jti); //the client reconnects with the new token
     return data;
   }
 
@@ -132,12 +142,13 @@ class UserService {
         if (keys.length > 0) {
           await this.cacheService.deleteKey(keys);
         }
-
+        socketInstance.closeUser(user._id.toString());
         return "users logged out successfully";
       }
       case LogoutTypeEnum.ONE:
       default: {
         await this.tokenService.createRevokeToken(payload);
+        socketInstance.closeSession(payload.jti);
         return "user logged out successfully";
       }
     }
@@ -271,7 +282,6 @@ class UserService {
       profilePicture: targetUser.image,
       age: targetUser.age,
       profileStatus: targetUser.profileStatus,
-      phone: targetUser.phone ? await Decrypt(targetUser.phone) : undefined,
       gender: targetUser.gender,
       followersCount,
       followingCount,

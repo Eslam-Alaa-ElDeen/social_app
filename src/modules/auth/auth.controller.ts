@@ -6,12 +6,19 @@ import { confirmOtpSchema, forgetPasswordSendOtpSchema, loginSchema, resendOtpSc
 import { authentication } from "../../middleware/authentication.middleware.js";
 import { getIssuer, TOKEN_TYPE } from "../../common/utils/index.js";
 import { chatRouter } from "../chat/index.js";
+import rateLimit from "express-rate-limit";
 const Router=express.Router;
 
 const router=Router({
     strict:true,
     mergeParams:true,
     caseSensitive:true
+});
+
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: { message: "Too many attempts, please try again later" },
 });
 
 router.use("/:userId/chat",chatRouter)
@@ -30,6 +37,7 @@ router.post("/signup",
 ))
 
 router.patch("/confirm_otp",
+    authLimiter,
     Validation(confirmOtpSchema),
     responseFormatter(
         async (req:Request, res:Response, next:NextFunction) => {
@@ -47,6 +55,7 @@ router.post("/resend_otp",
 
 
 router.post("/login",
+    authLimiter,
     Validation(loginSchema),
     responseFormatter(
         async(
@@ -84,6 +93,7 @@ router.post(
 
 router.post(
     "/forget_password_send_otp",
+    authLimiter,
     Validation(forgetPasswordSendOtpSchema),
     responseFormatter(
         async (
@@ -103,6 +113,7 @@ router.post(
 
 router.patch(
     "/update_password",
+    authLimiter,
     Validation(updatePasswordVerifyOtpSchema),
     responseFormatter(
         async (

@@ -22,7 +22,7 @@ export const updatePostSchema ={
         removeMentions:zod.array(generalRules.id).min(1).max(5).optional().transform((arr) => [...new Set(arr)]),
         removeAttachments:zod.array(zod.string()).min(1).max(3).optional().transform((arr) => [...new Set(arr)]),
         allowShare:zod.boolean().default(true).optional(),
-        privacy:zod.enum(PrivacyEnum).default(PrivacyEnum.public).optional(),
+        privacy:zod.enum(PrivacyEnum).optional()
 
     }),
     files:zod.array(generalRules.file).optional(),

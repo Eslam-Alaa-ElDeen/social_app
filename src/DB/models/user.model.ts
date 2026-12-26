@@ -43,7 +43,6 @@ const userSchema = new mongoose.Schema<Iuser>(
         required: function (this: any) {
             return this.provider === ProviderEnum.SYSTEM;
         },
-        trim: true,
     },
     role: {
         type: String,

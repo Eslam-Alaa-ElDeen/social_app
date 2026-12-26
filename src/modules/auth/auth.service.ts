@@ -1,5 +1,5 @@
 import { HydratedDocument } from "mongoose"
-import { BadRequestException, ConflictException, NotFoundException, TooManyRequestsException } from "../../common/exception"
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, TooManyRequestsException } from "../../common/exception"
 import { Iuser } from "../../common/interface"
 import { Decrypt, Encrypt } from "../../common/security/encryption.security"
 import { Compare, Hash } from "../../common/security/hash.security"
@@ -13,6 +13,7 @@ import {randomUUID}from"node:crypto"
 import { JwtPayloadType, tokenService } from "../../common/service/token.service.js"
 import { OAuth2Client, TokenPayload } from "google-auth-library"
 import { fcmService } from "../../common/service/notification.service.js"
+import { socketInstance } from "../gateway/socket.gateway.js"
 
 class AuthService{
     private readonly userRepo=new UserRepo();
@@ -132,9 +133,14 @@ class AuthService{
 
         await this.sendEmailOTP(normalizedEmail, "ConfirmEmail");
 
-        return user;
+        return {
+            fName:user.fName,
+            lName:user.lName,
+            email:user.email,
+            gender:user.gender,
+            age:user.age,
+        }as any;
     }
-
     async confirmEmail({ email, otp }: { email: string; otp: string }): Promise<void> {
         const normalizedEmail = email.toLowerCase().trim();
 
@@ -148,16 +154,35 @@ class AuthService{
             throw new BadRequestException("the user not exists or already confirmed");
         }
 
-        const cipherOTP = await this.cacheService.getValue(otp_key(normalizedEmail, "ConfirmEmail"));
+        const otpKey = otp_key(normalizedEmail, "ConfirmEmail");
+        const attemptsKey = `otp_attempts:${normalizedEmail}:ConfirmEmail`;
+        const MAX_ATTEMPTS = 5;
 
-        if (!cipherOTP || !(await Compare(otp, cipherOTP))) {
-            throw new BadRequestException("OTP is wrong or expired");
+        const cipherOTP = await this.cacheService.getValue(otpKey);
+        if (!cipherOTP) {
+            throw new BadRequestException("OTP is expired or not found");
+        }
+
+        const isMatch = await Compare(otp, cipherOTP);
+        if (!isMatch) {
+            const attempts = await this.cacheService.incr(attemptsKey);
+            if (attempts === 1) {
+                await this.cacheService.expire({ key: attemptsKey, ttl: 300 });
+            }
+
+            if (attempts >= MAX_ATTEMPTS) {
+                await this.cacheService.deleteKey([otpKey]);
+                throw new TooManyRequestsException("Too many wrong attempts, please request a new OTP");
+            }
+
+            throw new BadRequestException("OTP is wrong");
         }
 
         const keysToDelete = await this.cacheService.keys(`${otp_key_prefix(normalizedEmail)}*`);
         if (keysToDelete?.length) {
             await this.cacheService.deleteKey(keysToDelete);
         }
+        await this.cacheService.deleteKey([attemptsKey]);
 
         user.confirmEmail = new Date() as unknown as string;
         await user.save();
@@ -184,7 +209,9 @@ class AuthService{
         if (!user) {
             throw new NotFoundException("email or password not valid");
         }
-
+        if (!user.confirmEmail) {
+            throw new ForbiddenException("Please verify your email first");
+        }
         const matchPass = await Compare(inputs.password, user.password);
         if (!matchPass) {
             throw new NotFoundException("email or password not valid");
@@ -228,58 +255,75 @@ class AuthService{
     }
 
     async updatePasswordVerifyOTP({
-        email,
-        otp,
-        newPassword,
-    }: {
-        email: string;
-        otp: string;
-        newPassword: string;
-    }) {
-        const normalizedEmail = email.toLowerCase().trim();
+            email,
+            otp,
+            newPassword,
+        }: {
+            email: string;
+            otp: string;
+            newPassword: string;
+        }) {
+            const normalizedEmail = email.toLowerCase().trim();
 
-        const user = await this.userRepo.findOne({
-            email: normalizedEmail,
-            provider: ProviderEnum.SYSTEM,
-            confirmEmail: { $exists: true },
-        });
+            const user = await this.userRepo.findOne({
+                email: normalizedEmail,
+                provider: ProviderEnum.SYSTEM,
+                confirmEmail: { $exists: true },
+            });
 
-        if (!user) {
-            throw new BadRequestException("User not exists");
+            if (!user) {
+                throw new BadRequestException("User not exists");
+            }
+
+            const otpKey = otp_key(normalizedEmail, "ForgotPassword");
+            const attemptsKey = `otp_attempts:${normalizedEmail}:ForgotPassword`;
+            const MAX_ATTEMPTS = 5;
+
+            const cipherOTP = await this.cacheService.getValue(otpKey);
+            if (!cipherOTP) {
+                throw new BadRequestException("OTP is expired or not found");
+            }
+
+            const isMatch = await Compare(otp, cipherOTP);
+            if (!isMatch) {
+                const attempts = await this.cacheService.incr(attemptsKey);
+                if (attempts === 1) {
+                    await this.cacheService.expire({ key: attemptsKey, ttl: 300 });
+                }
+
+                if (attempts >= MAX_ATTEMPTS) {
+                    await this.cacheService.deleteKey([otpKey]);
+                    throw new TooManyRequestsException("Too many wrong attempts, please request a new OTP");
+                }
+
+                throw new BadRequestException("OTP is wrong");
+            }
+
+            const doc = user as HydratedDocument<Iuser>;
+            doc.password = newPassword;
+            doc.changeCredentialTime = new Date();
+            await doc.save();
+            const userId = doc._id.toString();
+            const payload = {
+                sub: userId,
+                user: {
+                    sub: userId
+                },
+            };
+
+            const [revokeKeys, otpKeys] = await Promise.all([
+                this.cacheService.keys(
+                    tokenService.userBaseRevokeTokenKey(payload)
+                ),
+                this.cacheService.keys(`${otp_key_prefix(normalizedEmail)}`),
+            ]);
+
+            const keysToDelete = [...(revokeKeys ?? []), ...(otpKeys ?? []), attemptsKey];
+            if (keysToDelete.length > 0) {
+                await this.cacheService.deleteKey(keysToDelete);
+            }
+            socketInstance.closeUser(userId)
         }
-
-        const cipherOTP = await this.cacheService.getValue(
-            otp_key(normalizedEmail, "ForgotPassword")
-        );
-
-        if (!cipherOTP || !(await Compare(otp, cipherOTP))) {
-            throw new BadRequestException("OTP is wrong or expired");
-        }
-
-        const doc = user as HydratedDocument<Iuser>;
-        doc.password = newPassword;
-        doc.changeCredentialTime = new Date();
-        await doc.save();
-        const userId = doc._id.toString();
-        const payload = {
-            sub: userId,
-            user: {
-                sub: userId
-            },
-        };
-
-        const [revokeKeys, otpKeys] = await Promise.all([
-            this.cacheService.keys(
-                tokenService.userBaseRevokeTokenKey(payload)
-            ),
-            this.cacheService.keys(`${otp_key_prefix(normalizedEmail)}`),
-        ]);
-
-        const keysToDelete = [...(revokeKeys ?? []), ...(otpKeys ?? [])];
-        if (keysToDelete.length > 0) {
-            await this.cacheService.deleteKey(keysToDelete);
-        }
-    }
 }
 
 export default new AuthService();

@@ -1,4 +1,4 @@
-import { HydratedDocument } from "mongoose";
+import { HydratedDocument, ProjectionType } from "mongoose";
 import { PopulateOptions } from "mongoose";
 
 export interface IFindOptions {
@@ -8,6 +8,7 @@ export interface IFindOptions {
     searchField?: string;
     sort?: string | Record<string, 1 | -1 | "asc" | "desc">;
     populate?: string | PopulateOptions | (string | PopulateOptions)[];
+    projection?: ProjectionType<any>;
 }
 
 export interface IDataInfo {

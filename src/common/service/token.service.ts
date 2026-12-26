@@ -2,6 +2,7 @@ import jwt, { JwtPayload, Secret, SignOptions } from "jsonwebtoken";
 import { RedisInstance, RedisService } from "../../DB/redis.connection.js";
 import { UserRepo } from "../../DB/repositories/user.repo.js";
 import {
+    ACCESS_TOKEN_EXPIRES_IN,
     ACCESS_TOKEN_SIGNATURE,
     REFRESH_TOKEN_EXPIRES_IN,
     REFRESH_TOKEN_SIGNATURE
@@ -79,7 +80,7 @@ export class TokenService {
             options: {
                 ...options,
                 noTimestamp: false,
-                expiresIn: 60 * 60,
+                expiresIn: Number(ACCESS_TOKEN_EXPIRES_IN),
                 issuer,
                 jwtid
             }
