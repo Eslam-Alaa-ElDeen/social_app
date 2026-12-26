@@ -4,7 +4,7 @@ import { Ichat, Imessage } from "../../common/interface/chat.interface.js";
 
 const messageSchema=new Schema<Imessage>({
     content:String,
-    createBy:{
+    createdBy:{
         type:Types.ObjectId,
         ref:"User"
     }

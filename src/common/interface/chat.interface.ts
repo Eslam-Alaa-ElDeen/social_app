@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 
 export interface Imessage{
     content:string,
-    createBy:Types.ObjectId
+    createdBy:Types.ObjectId
 }
 
 export interface Ichat{

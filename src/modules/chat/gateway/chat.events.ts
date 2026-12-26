@@ -10,6 +10,11 @@ class ChatEvents{
             await chatService.hiBack(data)
         })
     }
+    sendMessage=async(socket:Socket,io:Server)=>{
+        socket.on("sendMessage",async(data:any)=>{
+            await chatService.sendMessage(data,socket,io)
+        })
+    }
 }
 
 export const chatEventsInstance=new ChatEvents()

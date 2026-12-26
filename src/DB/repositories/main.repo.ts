@@ -9,7 +9,8 @@ import {
     FlattenMaps,
     UpdateQuery,
     MongooseUpdateQueryOptions,
-    UpdateWriteOpResult
+    UpdateWriteOpResult,
+    ProjectionType
 } from "mongoose";
 
 import { IFindOptions, IPaginatedResult } from "../../common/interface";
@@ -61,9 +62,10 @@ export abstract class MainRepo<T> {
 
     findOne = async (
         filter: QueryFilter<T> = {},
-        options: QueryOptions<T> = {}
+        options: QueryOptions<T> = {},
+        projection?:ProjectionType<T>
     ):Promise<HydratedDocument<T>|FlattenMaps<T> |undefined|null> => {
-        return await this.model.findOne(filter).setOptions(options);
+        return await this.model.findOne(filter,projection).setOptions(options);
     };
 
     findById = async (

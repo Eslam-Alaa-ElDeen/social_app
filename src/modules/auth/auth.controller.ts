@@ -5,6 +5,7 @@ import { Validation } from "../../middleware/validation.middleware.js";
 import { confirmOtpSchema, forgetPasswordSendOtpSchema, loginSchema, resendOtpSchema, signupSchema, updatePasswordVerifyOtpSchema } from "./auth.validation.js";
 import { authentication } from "../../middleware/authentication.middleware.js";
 import { getIssuer, TOKEN_TYPE } from "../../common/utils/index.js";
+import { chatRouter } from "../chat/index.js";
 const Router=express.Router;
 
 const router=Router({
@@ -13,6 +14,7 @@ const router=Router({
     caseSensitive:true
 });
 
+router.use("/:userId/chat",chatRouter)
 
 router.post("/signup",
     Validation(signupSchema),

@@ -74,6 +74,7 @@ class UserService {
 
     const friends=friendsList.map(friend=>(friend.followerId))
     return {
+      _id: user._id,
       name: `${user.fName} ${user.lName}`,
       email: user.email,
       gender: user.gender,
