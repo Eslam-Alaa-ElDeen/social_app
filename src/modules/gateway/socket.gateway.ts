@@ -22,19 +22,20 @@ export class SocketGateway{
                 next()
             } catch (error:any) {
                 console.log(error.message)
+                next(error) //without it the client waits forever
             }
         })
 
         io.on("connection",async(socket:Socket)=>{
             socket.emit("hi",('hello from backend'))
+            //disconnect is an event on the socket itself, not on io
+            socket.on("disconnect",async()=>{
+                await RedisInstance.socketRem({id:socket.data.user._id,value:socket.id})
+                console.log("after  ",await RedisInstance.socketMembers({id:socket.data.user._id}))
+            })
             await chatGatewayInstance.registerEvents(socket,io)
             await RedisInstance.socketAdd({id:socket.data.user._id,value:socket.id})
             console.log("before  ",await RedisInstance.socketMembers({id:socket.data.user._id}))
-        })
-
-        io.on("disconnect",async(socket:Socket)=>{
-            await RedisInstance.socketRem({id:socket.data.user._id,value:socket.id})
-            console.log("after  ",await RedisInstance.socketMembers({id:socket.data.user._id}))
         })
     }
 }

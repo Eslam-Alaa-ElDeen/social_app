@@ -3,7 +3,7 @@ import { connectionDB } from './DB/connection.db';
 import cors from "cors"
 import{rateLimit}from "express-rate-limit"
 import { globalError } from './middleware/error.middleware';
-import { authRouter, commentRouter, followRouter, postRouter, userRouter,notificationRouter } from './modules/index';
+import { authRouter, commentRouter, followRouter, postRouter, userRouter,notificationRouter, chatRouter } from './modules/index';
 import { AppException } from './common/exception';
 import {PORT } from './config/config.service';
 import { RedisInstance } from './DB/redis.connection';
@@ -36,6 +36,7 @@ export const bootstrap=async()=>{
     app.use("/post",postRouter)
     app.use("/comment",commentRouter)
     app.use("/notification",notificationRouter)
+    app.use("/chat",chatRouter)
     app.use("/uploads",express.static("./uploads"))
     app.use("/graphql",createHandler({schema:schema_gql,context:(req)=>({req})}))
 

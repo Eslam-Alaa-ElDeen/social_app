@@ -25,15 +25,13 @@ import {
   cloudInstance,
   CloudService,
 } from "../../common/service/s3.service.js";
-import { IFindOptions } from "../../common/interface/DBRepo.interface.js";
 import { parseSort } from "../../common/utils/sort.js";
 import { FollowRepo } from "../../DB/repositories/follow.repo.js";
 import { FollowStatus } from "../../common/utils/enum/follow.enum.js";
-import { email, superRefine } from "zod";
 import { Decrypt } from "../../common/security/encryption.security.js";
-import { log } from "node:console";
 import notificationService from "../notification/notification.service.js";
 import { users } from "./gql/user.fields.js";
+import { ChatRepo } from "../../DB/repositories/chat.repo.js";
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
 class UserService {
@@ -42,6 +40,7 @@ class UserService {
   private readonly tokenService: TokenService = tokenService;
   private readonly cloudService: CloudService = cloudInstance;
   private readonly followRepo = new FollowRepo();
+  private readonly chatRepo = new ChatRepo();
 
   constructor() {}
   private formatUserPreview(u: any) {
@@ -69,17 +68,24 @@ class UserService {
         followingId:user._id,
         status:FollowStatus.accepted
     },{
-      populate:[{path:"followerId"}]
+      populate:[{path:"followerId",select:"-password"}]
     })
 
     const friends=friendsList.map(friend=>(friend.followerId))
+    const groups=await this.chatRepo.find({
+      participants:{$in:[user._id]},
+      group:{$exists:true}
+    })
     return {
-      _id: user._id,
-      name: `${user.fName} ${user.lName}`,
-      email: user.email,
-      gender: user.gender,
-      image: user.image ?? null,
-      friends:friends
+      user:{
+        _id: user._id,
+        name: `${user.fName} ${user.lName}`,
+        email: user.email,
+        gender: user.gender,
+        image: user.image ?? null,
+        friends:friends
+      },
+      groups
     };
   }
 

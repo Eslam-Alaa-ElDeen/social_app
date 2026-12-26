@@ -11,9 +11,13 @@ class ChatEvents{
         })
     }
     sendMessage=async(socket:Socket,io:Server)=>{
-        socket.on("sendMessage",async(data:any)=>{
-            await chatService.sendMessage(data,socket,io)
-        })
+        socket.on("sendMessage",(data)=>chatService.sendMessage(data,socket,io))
+    }
+    joinRoom=async(socket:Socket)=>{
+        socket.on("join_room",(data)=>chatService.joinRoom(data,socket))
+    }
+    sendGroupMessage=async(socket:Socket,io:Server)=>{
+        socket.on("sendGroupMessage",(data)=>chatService.sendGroupMessage(data,socket,io))
     }
 }
 
