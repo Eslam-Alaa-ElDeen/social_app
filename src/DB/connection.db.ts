@@ -7,7 +7,6 @@ import { DB_URI, DB_URI_PROD } from "../config/config.service.js";
 
 export const connectionDB=async()=>{
     try {
-        console.log({DB_URI_PROD})
         await mongoose.connect(DB_URI_PROD)
         console.log("connected successfully");
     } catch (error) {

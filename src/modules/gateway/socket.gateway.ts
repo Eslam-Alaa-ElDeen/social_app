@@ -8,12 +8,10 @@ export class SocketGateway{
     private io?:Server
     constructor(){}
 
-    //close the sockets of one login session (logout from this device)
     closeSession(jti?:string){
         if(jti)this.io?.in(`session:${jti}`).disconnectSockets(true)
     }
 
-    //close all sockets of the user (logout from all devices)
     closeUser(userId:string){
         this.io?.in(`user:${userId}`).disconnectSockets(true)
     }
@@ -40,17 +38,13 @@ export class SocketGateway{
         })
 
         io.on("connection",async(socket:Socket)=>{
-            //rooms used to close the sockets on logout
             await socket.join([`user:${socket.data.user._id}`,`session:${socket.data.jti}`])
             socket.emit("hi",('hello from backend'))
-            //disconnect is an event on the socket itself, not on io
             socket.on("disconnect",async()=>{
                 await RedisInstance.socketRem({id:socket.data.user._id,value:socket.id})
-                console.log("after  ",await RedisInstance.socketMembers({id:socket.data.user._id}))
             })
             await chatGatewayInstance.registerEvents(socket,io)
             await RedisInstance.socketAdd({id:socket.data.user._id,value:socket.id})
-            console.log("before  ",await RedisInstance.socketMembers({id:socket.data.user._id}))
         })
     }
 }

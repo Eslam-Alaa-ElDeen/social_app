@@ -9,8 +9,6 @@ import {PORT } from './config/config.service';
 import { RedisInstance } from './DB/redis.connection';
 import { createHandler } from 'graphql-http/lib/use/express';
 import { schema_gql } from './modules/graphql/graphql.schema.js';
-import { decodeToken } from './middleware/authentication.middleware.js';
-import { Server, Socket} from 'socket.io';
 import { socketInstance } from './modules/gateway/socket.gateway.js';
 const app:express.Application=express()
 app.set("trust proxy", 1);
