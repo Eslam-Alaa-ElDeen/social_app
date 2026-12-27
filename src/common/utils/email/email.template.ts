@@ -24,7 +24,7 @@ const escapeHtml = (value: string | number = ""): string =>
     }[char]!));
 
 export const emailTemplate = ({
-    preheader = "A message from Social app.",
+    preheader = "A message from Abu-Yahya.",
     title = "Confirm email",
     subtitle = "We've got an update waiting.",
     message = "Thank you for being with us.",
@@ -65,7 +65,7 @@ export const emailTemplate = ({
         ? `
                     <!-- Featured image -->
                     <tr>
-                        <td class="fade d2" style="padding: 0; font-size: 0; line-height: 0; background-color: #faf5f5;">
+                        <td class="fade d2" style="padding: 0; font-size: 0; line-height: 0; background-color: #eceef5;">
                             <img
                                 src="cid:${safeCid}"
                                 alt="${safeImageAlt}"
@@ -96,12 +96,12 @@ export const emailTemplate = ({
         ? `
         <tr>
             <td class="fade d3" style="padding: 28px 0 4px;">
-                <p style="margin:0 0 12px; color:#8B1426; font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase;">
+                <p style="margin:0 0 12px; color:#5226ea; font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase;">
                     ${safeOtpLabel}
                 </p>
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="
-                    background-color:#faf3f4;
-                    border: 1px solid #efd9dc;
+                    background-color:#f5f2fd;
+                    border: 1px solid #dfd6f9;
                     border-radius: 14px;
                 ">
                     <tr>
@@ -113,10 +113,10 @@ export const emailTemplate = ({
                                         width: 44px;
                                         height: 54px;
                                         background-color: #ffffff;
-                                        border: 1px solid #e6c9ce;
-                                        border-bottom: 3px solid #8B1426;
+                                        border: 1px solid #d7ccf6;
+                                        border-bottom: 3px solid #7950d8;
                                         border-radius: 10px;
-                                        color: #4A0813;
+                                        color: #1b1050;
                                         font-family: 'Courier New', Courier, monospace;
                                         font-size: 26px;
                                         font-weight: 800;
@@ -128,16 +128,16 @@ export const emailTemplate = ({
                         </td>
                     </tr>
                 </table>
-                <p style="margin:14px 0 0; color:#6b5a5e; font-size:13px; line-height:1.7;">
+                <p style="margin:14px 0 0; color:#4a5369; font-size:13px; line-height:1.7;">
                     Or copy it directly:
                     <span style="
                         display: inline-block;
                         margin-left: 6px;
                         padding: 4px 10px;
-                        background-color: #faf3f4;
-                        border: 1px dashed #d9a9b0;
+                        background-color: #f5f2fd;
+                        border: 1px dashed #b89ef2;
                         border-radius: 7px;
-                        color: #4A0813;
+                        color: #1b1050;
                         font-family: 'Courier New', Courier, monospace;
                         font-size: 15px;
                         font-weight: 800;
@@ -147,10 +147,10 @@ export const emailTemplate = ({
                     ">${otpChars.map(escapeHtml).join("")}</span>
                 </p>
                 ${safeOtpExpiry ? `
-                <p style="margin:12px 0 0; color:#9a8a8e; font-size:12px; line-height:1.7;">
+                <p style="margin:12px 0 0; color:#656e84; font-size:12px; line-height:1.7;">
                     ${safeOtpExpiry}
                 </p>` : ""}
-                <p style="margin:6px 0 0; color:#b9a9ad; font-size:12px; line-height:1.7;">
+                <p style="margin:6px 0 0; color:#8890a4; font-size:12px; line-height:1.7;">
                     Never share this code with anyone.
                 </p>
             </td>
@@ -162,7 +162,7 @@ export const emailTemplate = ({
         <tr>
             <td align="left" class="fade d3" style="padding: 30px 0 4px;">
                 <!--[if mso]>
-                <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${safeButtonUrl}" style="height:52px;v-text-anchor:middle;width:230px;" arcsize="20%" stroke="f" fillcolor="#8B1426">
+                <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${safeButtonUrl}" style="height:52px;v-text-anchor:middle;width:230px;" arcsize="20%" stroke="f" fillcolor="#5226ea">
                     <w:anchorlock/>
                     <center style="color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">${safeButtonText}</center>
                 </v:roundrect>
@@ -170,8 +170,8 @@ export const emailTemplate = ({
                 <!--[if !mso]><!-- -->
                 <a href="${safeButtonUrl}" target="_blank" class="cta" style="
                     display: inline-block;
-                    background-color: #8B1426;
-                    background-image: linear-gradient(110deg, #6E0F1F 0%, #8B1426 35%, #B3243A 50%, #8B1426 65%, #6E0F1F 100%);
+                    background-color: #5226ea;
+                    background-image: linear-gradient(110deg, #5226ea 0%, #7950d8 35%, #b85cf6 50%, #7950d8 65%, #5226ea 100%);
                     background-size: 250% 100%;
                     color: #ffffff;
                     text-decoration: none;
@@ -179,8 +179,8 @@ export const emailTemplate = ({
                     font-weight: 700;
                     letter-spacing: 0.3px;
                     padding: 16px 34px;
-                    border-radius: 10px;
-                    box-shadow: 0 10px 24px -8px rgba(139, 20, 38, 0.55);
+                    border-radius: 12px;
+                    box-shadow: 0 10px 24px -8px rgba(82, 38, 234, 0.55);
                 ">
                     ${safeButtonText}<span class="arrow" style="display:inline-block; margin-left:10px;">&rarr;</span>
                 </a>
@@ -218,9 +218,9 @@ export const emailTemplate = ({
             50%      { transform: translate(-14px, 10px); }
         }
         @keyframes pulseDot {
-            0%   { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
-            70%  { box-shadow: 0 0 0 9px rgba(255, 255, 255, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+            0%   { box-shadow: 0 0 0 0 rgba(184, 92, 246, 0.65); }
+            70%  { box-shadow: 0 0 0 9px rgba(184, 92, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(184, 92, 246, 0); }
         }
         @keyframes popIn {
             from { opacity: 0; transform: translateY(10px) scale(0.85); }
@@ -241,7 +241,7 @@ export const emailTemplate = ({
         .dot   { animation: pulseDot 2.2s ease-out infinite; }
         .rule  { animation: lineGrow 0.9s 0.5s cubic-bezier(.2,.8,.2,1) both; }
         .cta   { animation: sheen 4.5s linear infinite; transition: transform .25s ease, box-shadow .25s ease; }
-        .cta:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -10px rgba(139, 20, 38, 0.7) !important; }
+        .cta:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -10px rgba(82, 38, 234, 0.72) !important; }
         .arrow { transition: transform .25s ease; }
         .cta:hover .arrow { transform: translateX(5px); }
 
@@ -257,64 +257,112 @@ export const emailTemplate = ({
     </style>
 </head>
 
-<body style="margin:0; padding:0; background-color:#f4efee; font-family:'Helvetica Neue',Helvetica,Arial,sans-serif; -webkit-text-size-adjust:100%;">
+<body style="margin:0; padding:0; background-color:#f3f4f9; font-family:'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif; -webkit-text-size-adjust:100%;">
 
     <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; mso-hide:all;">
         ${safePreheader}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
     </div>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4efee;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f4f9;">
         <tr>
             <td align="center" style="padding: 40px 14px;">
 
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="card" style="
                     max-width: 600px;
                     background-color: #ffffff;
+                    border: 1px solid #dce0ea;
                     border-radius: 20px;
                     overflow: hidden;
-                    box-shadow: 0 24px 60px -24px rgba(90, 10, 24, 0.35);
+                    box-shadow: 0 24px 60px -24px rgba(27, 16, 80, 0.28);
                 ">
+
+                    <!-- Brand gradient top accent bar -->
+                    <tr>
+                        <td height="4" style="height:4px; font-size:0; line-height:4px; background-color:#7950d8; background-image:linear-gradient(90deg, #5226ea 0%, #7950d8 50%, #b85cf6 100%);">&nbsp;</td>
+                    </tr>
 
                     <!-- Hero -->
                     <tr>
                         <td class="hero" style="
                             position: relative;
                             padding: 38px 38px 34px;
-                            background-color: #6E0F1F;
-                            background-image: linear-gradient(135deg, #4A0813 0%, #6E0F1F 45%, #8B1426 100%);
+                            background-color: #1b1050;
+                            background-image: linear-gradient(135deg, #130b3b 0%, #1b1050 45%, #371c96 80%, #5226ea 100%);
                             overflow: hidden;
                         ">
-                            <!-- soft decorative circles -->
-                            <div class="orb" style="position:absolute; top:-70px; right:-50px; width:210px; height:210px; border-radius:50%; background:rgba(255,255,255,0.07);"></div>
-                            <div class="orb" style="position:absolute; bottom:-90px; right:90px; width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,0.05); animation-delay:-4s;"></div>
+                            <!-- Decorative orbital glows -->
+                            <div class="orb" style="position:absolute; top:-75px; right:-55px; width:220px; height:220px; border-radius:50%; background:radial-gradient(circle, rgba(184,92,246,0.22) 0%, rgba(184,92,246,0.03) 70%); border:1px solid rgba(184,92,246,0.22);"></div>
+                            <div class="orb" style="position:absolute; bottom:-95px; right:85px; width:160px; height:160px; border-radius:50%; background:rgba(82,38,234,0.18); border:1px solid rgba(184,92,246,0.14); animation-delay:-4s;"></div>
 
-                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="position:relative;">
+                            <!-- Abu-Yahya Logo pill -->
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="
+                                position: relative;
+                                background-color: rgba(255, 255, 255, 0.08);
+                                border: 1px solid rgba(184, 92, 246, 0.35);
+                                border-radius: 14px;
+                            ">
                                 <tr>
-                                    <td align="center" valign="middle" width="40" height="40" style="
-                                        width: 40px;
-                                        height: 40px;
-                                        background-color: #ffffff;
-                                        border-radius: 11px;
-                                        color: #6E0F1F;
-                                        font-size: 20px;
-                                        font-weight: 800;
-                                    ">3</td>
-                                    <td style="padding-left: 12px; color:#ffffff; font-size:18px; font-weight:700; letter-spacing:-0.2px;">
-                                        Social app
-                                    </td>
-                                    <td style="padding-left: 14px;" valign="middle">
-                                        <span class="dot" style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#ffffff;"></span>
+                                    <td valign="middle" style="padding: 8px 14px;">
+                                        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                                            <tr>
+                                                <td valign="middle" style="line-height: 0;">
+                                                    <!--[if !mso]><!-- -->
+                                                    <svg width="46" height="30" viewBox="400 118 726 478" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:block; margin-right:10px;">
+                                                        <defs>
+                                                            <linearGradient id="ay-r" x1="0" y1="1" x2="1" y2="0">
+                                                                <stop offset="0" stop-color="#b85cf6"/>
+                                                                <stop offset="0.38" stop-color="#5226ea"/>
+                                                                <stop offset="1" stop-color="#b85cf6"/>
+                                                            </linearGradient>
+                                                            <linearGradient id="ay-l" x1="0" y1="0" x2="0.7" y2="1">
+                                                                <stop offset="0" stop-color="#5226ea"/>
+                                                                <stop offset="1" stop-color="#b85cf6"/>
+                                                            </linearGradient>
+                                                            <mask id="ay-m" maskUnits="userSpaceOnUse" x="380" y="100" width="760" height="520">
+                                                                <rect x="380" y="100" width="760" height="520" fill="#ffffff"/>
+                                                                <g fill="#000000" stroke="#000000" stroke-width="40" stroke-linejoin="round">
+                                                                    <circle cx="770" cy="390" r="32"/><circle cx="693" cy="412" r="25"/><circle cx="846" cy="412" r="25"/>
+                                                                    <path d="M708 506C708 455 735 428 769 428C803 428 828 452 829 478C800 495 760 506 708 506Z"/>
+                                                                    <path d="M631 507C631 470 660 441 708 444C697 460 693 480 693 507Z"/>
+                                                                    <path d="M830 443C855 440 872 445 880 453L842 470C840 460 837 452 830 443Z"/>
+                                                                </g>
+                                                                <path d="M545 407C440 455 408 510 409 543C411 580 460 588 515 587C700 585 900 500 1010 425C1090 370 1117 335 1117 312C1115 275 1060 262 945 282C1035 270 1080 285 1079 318C1077 350 1030 385 965 418C860 475 690 555 520 559C465 560 442 545 442 520C442 485 490 440 545 407Z" fill="#000000" stroke="#000000" stroke-width="24"/>
+                                                            </mask>
+                                                        </defs>
+                                                        <g mask="url(#ay-m)">
+                                                            <path fill="#ffffff" d="M485 533L684 192Q697 170 722 170H816Q846 170 860 193L884 234Q862 220 834 234L768 266Q752 274 742 291L592 533Z"/>
+                                                            <path fill="url(#ay-l)" d="M768 267Q802 256 834 234Q866 216 888 240L1071 562H950L796 288Q785 268 768 267Z"/>
+                                                        </g>
+                                                        <g fill="#ffffff">
+                                                            <circle cx="770" cy="390" r="32"/><circle cx="693" cy="412" r="25"/><circle cx="846" cy="412" r="25"/>
+                                                            <path d="M708 506C708 455 735 428 769 428C803 428 828 452 829 478C800 495 760 506 708 506Z"/>
+                                                            <path d="M631 507C631 470 660 441 708 444C697 460 693 480 693 507Z"/>
+                                                            <path d="M830 443C855 440 872 445 880 453L842 470C840 460 837 452 830 443Z"/>
+                                                        </g>
+                                                        <path d="M545 407C440 455 408 510 409 543C411 580 460 588 515 587C700 585 900 500 1010 425C1090 370 1117 335 1117 312C1115 275 1060 262 945 282C1035 270 1080 285 1079 318C1077 350 1030 385 965 418C860 475 690 555 520 559C465 560 442 545 442 520C442 485 490 440 545 407Z" fill="url(#ay-r)"/>
+                                                        <path d="M929 139L922 188M1001 168L963 207M1030 235L984 245" stroke="#b85cf6" stroke-width="22" stroke-linecap="round"/>
+                                                    </svg>
+                                                    <!--<![endif]-->
+                                                </td>
+                                                <td valign="middle" style="color:#ffffff; font-size:19px; font-weight:800; letter-spacing:-0.3px; white-space:nowrap;">
+                                                    Abu-<span style="color:#c887ff;">Yahya</span>
+                                                </td>
+                                                <td valign="middle" style="padding-left:10px;">
+                                                    <span class="dot" style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#b85cf6;"></span>
+                                                </td>
+                                            </tr>
+                                        </table>
                                     </td>
                                 </tr>
                             </table>
 
                             <p class="fade d1" style="
                                 position: relative;
-                                margin: 30px 0 0;
-                                color: rgba(255,255,255,0.72);
+                                margin: 28px 0 0;
+                                color: rgba(235, 224, 255, 0.78);
                                 font-size: 11px;
                                 font-weight: 700;
-                                letter-spacing: 2.4px;
+                                letter-spacing: 2.2px;
                                 text-transform: uppercase;
                             ">
                                 ${safePreheader}
@@ -325,9 +373,9 @@ export const emailTemplate = ({
                                 margin: 12px 0 0;
                                 color: #ffffff;
                                 font-size: 32px;
-                                line-height: 1.2;
+                                line-height: 1.25;
                                 font-weight: 800;
-                                letter-spacing: -0.9px;
+                                letter-spacing: -0.7px;
                             ">
                                 ${safeTitle}
                             </h1>
@@ -340,28 +388,30 @@ export const emailTemplate = ({
                     <tr>
                         <td class="px" style="padding: 38px 38px 40px;">
 
-                            <div class="rule" style="width:56px; height:3px; background-color:#8B1426; border-radius:3px; margin-bottom:26px; font-size:0; line-height:3px;">&nbsp;</div>
+                            <div class="rule" style="width:56px; height:3px; background-color:#7950d8; background-image:linear-gradient(90deg, #5226ea, #b85cf6); border-radius:3px; margin-bottom:26px; font-size:0; line-height:3px;">&nbsp;</div>
 
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 
                                 ${safeName ? `
                                 <tr>
-                                    <td class="fade d1" style="padding-bottom: 8px; color:#1d1416; font-size:17px; font-weight:700; line-height:1.5;">
+                                    <td class="fade d1" style="padding-bottom: 8px; color:#161b2c; font-size:17px; font-weight:700; line-height:1.5;">
                                         Hi ${safeName},
                                     </td>
                                 </tr>` : ""}
 
                                 <tr>
-                                    <td class="fade d2" style="padding-bottom: 14px; color:#3b2a2e; font-size:16px; line-height:1.75;">
+                                    <td class="fade d2" style="padding-bottom: 14px; color:#2e354d; font-size:16px; font-weight:500; line-height:1.75;">
                                         ${safeSubtitle}
                                     </td>
                                 </tr>
 
                                 <tr>
                                     <td class="fade d3" style="
-                                        padding: 4px 0 4px 18px;
-                                        border-left: 3px solid #E9D3D6;
-                                        color: #6b5a5e;
+                                        padding: 12px 16px;
+                                        background-color: #f8f7fe;
+                                        border-left: 3px solid #7950d8;
+                                        border-radius: 0 10px 10px 0;
+                                        color: #4a5369;
                                         font-size: 14.5px;
                                         line-height: 1.85;
                                     ">
@@ -375,7 +425,7 @@ export const emailTemplate = ({
 
                             </table>
 
-                            <p class="fade d4" style="margin: 34px 0 0; color:#9a8a8e; font-size:12px; line-height:1.8;">
+                            <p class="fade d4" style="margin: 34px 0 0; color:#656e84; font-size:12px; line-height:1.8;">
                                 ${safeFooter}
                             </p>
                         </td>
@@ -383,15 +433,15 @@ export const emailTemplate = ({
 
                     <!-- Footer -->
                     <tr>
-                        <td align="center" style="padding: 24px 24px 26px; background-color:#faf5f5; border-top:1px solid #f0e3e5;">
-                            <p style="margin:0 0 6px; color:#6E0F1F; font-size:13px; font-weight:800; letter-spacing:0.2px;">
-                                Social app
+                        <td align="center" style="padding: 24px 24px 26px; background-color:#eceef5; border-top:1px solid #dce0ea;">
+                            <p style="margin:0 0 6px; color:#161b2c; font-size:14px; font-weight:800; letter-spacing:-0.2px;">
+                                Abu-<span style="color:#7950d8;">Yahya</span>
                             </p>
-                            <p style="margin:0; color:#a8979b; font-size:11px; line-height:1.8;">
+                            <p style="margin:0; color:#656e84; font-size:11.5px; line-height:1.8;">
                                 This is an automated email, please don't reply to it directly.
                             </p>
-                            <p style="margin:10px 0 0; color:#b9a9ad; font-size:11px;">
-                                &copy; ${year} Eslam Alaa . All rights reserved.
+                            <p style="margin:10px 0 0; color:#8890a4; font-size:11px;">
+                                &copy; ${year} Abu-Yahya. All rights reserved.
                             </p>
                         </td>
                     </tr>

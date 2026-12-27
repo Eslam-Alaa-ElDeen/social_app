@@ -26,7 +26,7 @@ router.get('/',
     responseFormatter(
         async (
             req: express.Request,
-            res: express.Response,
+            res: express.Response, 
             next: express.NextFunction
         ) => {
             const data=await chatService.viewChat(
