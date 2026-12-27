@@ -124,6 +124,7 @@ userSchema.pre(["updateOne","updateMany","findOneAndUpdate"],async function(){
         ...(update.status?{changeStatusAt:new Date()}:{})
     })
 })
+
 userSchema.pre(["deleteOne","deleteMany","findOneAndDelete"],async function(){
     const query:any=this.getFilter();
 

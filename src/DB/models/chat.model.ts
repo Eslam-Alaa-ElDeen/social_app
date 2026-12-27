@@ -1,5 +1,6 @@
 import mongoose, { Mongoose, Schema, Types } from "mongoose";
 import { Ichat, Imessage } from "../../common/interface/chat.interface.js";
+import { AccountStatusEnum } from "../../common/utils/index.js";
 
 
 const messageSchema=new Schema<Imessage>({
@@ -29,7 +30,13 @@ const chatSchema=new Schema<Ichat>({
     messages:[messageSchema],
     group:String,
     groupImage:String,
-    roomId:String
+    roomId:String,
+    status:{
+        type:String,
+        enum:AccountStatusEnum,
+        default:AccountStatusEnum.active
+    },
+    changeStatusAt:Date
 },{
     timestamps: true,
     strict: true,
@@ -38,6 +45,40 @@ const chatSchema=new Schema<Ichat>({
     toObject:{virtuals:true}
 })
 
+chatSchema.pre(["find","findOne","countDocuments"],async function(){
+    const query:any=this.getFilter();
+    if(query.paranoid!=false){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
+    }
+})
 
-export const chatModel=mongoose.models.Chat || mongoose.model("Chat",chatSchema)
+chatSchema.pre(["updateOne","updateMany","findOneAndUpdate"],async function(){
+    const query:any=this.getFilter();
+    const update=this.getUpdate() as any;
+
+    if(update.status==AccountStatusEnum.active){
+        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
+    }else if(update.status==AccountStatusEnum.archive){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
+    }
+
+    if(!update.status && query.paranoid!=false){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
+    }
+
+    this.setUpdate({
+        ...this.getUpdate(),
+        ...(update.status?{changeStatusAt:new Date()}:{})
+    })
+})
+
+chatSchema.pre(["deleteOne","deleteMany","findOneAndDelete"],async function(){
+    const query:any=this.getFilter();
+
+    if(!query.force){
+        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
+    }
+})
+
+export const chatModel=mongoose.models.Chat || mongoose.model<Ichat>("Chat",chatSchema)
 

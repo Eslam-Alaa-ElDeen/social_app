@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
-import { PrivacyEnum, ReactionEnum } from "../utils/index.js";
+import {
+    AccountStatusEnum,
+    PrivacyEnum,
+    ReactionEnum,
+} from "../utils/index.js";
 
 type userType=string[]
 
@@ -18,6 +22,8 @@ export interface Ipost {
     privacy:PrivacyEnum;
     sharedBy:userType;
     allowShare?:boolean | string;
+    status:AccountStatusEnum;
+    changeStatusAt?:Date;
     createdAt: Date;
     updatedAt: Date;
 }

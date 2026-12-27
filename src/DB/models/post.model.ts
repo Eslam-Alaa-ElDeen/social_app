@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import { Ipost, Ireactions } from "../../common/interface";
-import { PrivacyEnum, ReactionEnum } from "../../common/utils/index.js";
+import {
+    AccountStatusEnum,
+    PrivacyEnum,
+    ReactionEnum,
+} from "../../common/utils/index.js";
 
 export const reactionSchema = new mongoose.Schema<Ireactions>(
     {
@@ -55,7 +59,13 @@ const postSchema = new mongoose.Schema<Ipost>(
         folderId:{
             type:Number,
             required:true
-        }
+        },
+        status:{
+            type:String,
+            enum:AccountStatusEnum,
+            default:AccountStatusEnum.active
+        },
+        changeStatusAt:Date
         
 
     },
@@ -74,6 +84,40 @@ postSchema.virtual("comments",{
     ref:"Comment"
 })
 
+postSchema.pre(["find","findOne","countDocuments"],async function(){
+    const query:any=this.getFilter();
+    if(query.paranoid!=false){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
+    }
+})
+
+postSchema.pre(["updateOne","updateMany","findOneAndUpdate"],async function(){
+    const query:any=this.getFilter();
+    const update=this.getUpdate() as any;
+
+    if(update.status==AccountStatusEnum.active){
+        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
+    }else if(update.status==AccountStatusEnum.archive){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
+    }
+
+    if(!update.status && query.paranoid!=false){
+        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
+    }
+
+    this.setUpdate({
+        ...this.getUpdate(),
+        ...(update.status?{changeStatusAt:new Date()}:{})
+    })
+})
+
+postSchema.pre(["deleteOne","deleteMany","findOneAndDelete"],async function(){
+    const query:any=this.getFilter();
+
+    if(!query.force){
+        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
+    }
+})
 
 export const postModel =
     mongoose.models.Post || mongoose.model<Ipost>("Post", postSchema);
