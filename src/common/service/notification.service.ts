@@ -5,13 +5,15 @@ import { resolve } from "node:path";
 import { RedisInstance } from "../../DB/redis.connection.js";
 import mongoose from "mongoose";
 import { promise } from "zod";
+import { FIREBASE_SERVICE_ACCOUNT } from "../../config/config.service.js";
+const serviceAccount = JSON.parse(FIREBASE_SERVICE_ACCOUNT!)
 export type UserIdType=string|mongoose.Types.ObjectId
 export class NotificationService{
     private client:App
     private redisInstance=RedisInstance
     constructor(){
         this.client=initializeApp({
-            credential:cert(JSON.parse(readFileSync(resolve("src/config/socail-app-eslam-firebase-adminsdk-fbsvc-2d115f5557.json"))as unknown as string))
+            credential:cert( serviceAccount)
         })
     }
 

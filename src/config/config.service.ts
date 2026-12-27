@@ -49,3 +49,4 @@ export const CLOUDINARY_API_KEY: string = process.env.CLOUDINARY_API_KEY as stri
 export const CLOUDINARY_API_SECRET: string = process.env.CLOUDINARY_API_SECRET as string;
 export const CLOUDINARY_CLOUD_NAME: string = process.env.CLOUDINARY_CLOUD_NAME as string;
 
+export const FIREBASE_SERVICE_ACCOUNT: string = process.env.FIREBASE_SERVICE_ACCOUNT as string;
