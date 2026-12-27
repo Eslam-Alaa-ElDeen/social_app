@@ -16,6 +16,11 @@ const followSchema = new mongoose.Schema<Ifollow>(
             required:true,
             index:true,
             ref:"User"
+        },
+        status:{
+            type:String,
+            enum:FollowStatus,
+            default:FollowStatus.accepted
         }
     },
     {
