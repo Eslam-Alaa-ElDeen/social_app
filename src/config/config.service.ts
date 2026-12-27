@@ -34,9 +34,7 @@ export const APP_EMAIL: string = process.env.APP_EMAIL as string;
 export const BREVO_API_KEY: string = process.env.BREVO_API_KEY as string;
 export const PROJECT_NAME: string = process.env.PROJECT_NAME as string;
 
-export const ALLOWED_ORIGINS: string[] = process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(",").map((origin) => origin.trim())
-    : ["*"];
+export const ALLOWED_ORIGINS: string = process.env.ALLOWED_ORIGINS as string
 
 
 export const AWS_REGION: string = process.env.AWS_REGION as string;

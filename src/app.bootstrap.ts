@@ -5,7 +5,7 @@ import{rateLimit}from "express-rate-limit"
 import { globalError } from './middleware/error.middleware';
 import { authRouter, commentRouter, followRouter, postRouter, userRouter,notificationRouter, chatRouter } from './modules/index';
 import { AppException } from './common/exception';
-import {PORT } from './config/config.service';
+import {ALLOWED_ORIGINS, PORT } from './config/config.service';
 import { RedisInstance } from './DB/redis.connection';
 import { createHandler } from 'graphql-http/lib/use/express';
 import { schema_gql } from './modules/graphql/graphql.schema.js';
@@ -24,7 +24,7 @@ const limiter=rateLimit({
     }
 })
 export const bootstrap=async()=>{
-    app.use(express.json(),cors(),limiter)
+    app.use(express.json(),cors({origin:ALLOWED_ORIGINS}),limiter)
     await connectionDB()
     await RedisInstance.connect()
 

@@ -3,6 +3,7 @@ import { RedisInstance } from "../../DB/redis.connection";
 import { decodeToken } from "../../middleware/authentication.middleware";
 import{Server as httpServer}from'http'
 import { chatGatewayInstance } from "../chat/gateway/chat.gateway.js";
+import { ALLOWED_ORIGINS } from "../../config/config.service.js";
 
 export class SocketGateway{
     private io?:Server
@@ -17,7 +18,7 @@ export class SocketGateway{
     }
 
     async initIo(httpServer:httpServer){
-        const io=new Server(httpServer,{cors:{origin:"*"}})
+        const io=new Server(httpServer,{cors:{origin:ALLOWED_ORIGINS}})
         this.io=io
 
         io.use(async(socket:Socket,next)=>{
