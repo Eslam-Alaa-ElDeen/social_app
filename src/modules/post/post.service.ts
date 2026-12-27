@@ -220,7 +220,23 @@ class PostService {
             )
             return  data;
     }
-
+    async myPosts(
+        {page,limit,search,sort}:
+        {page?:string,limit?:string,search?:string,sort?:string},
+        user:HydratedDocument<Iuser>
+    ){
+        return await this.postRepo.paginate(
+            { author: user._id },
+            {
+                page:Math.max(1, Number(page) || 1),
+                limit:Math.min(50, Math.max(1, Number(limit) || 10)),
+                search:search?.trim() || "",
+                searchField:"content",
+                sort:parseSort(sort),
+                populate:[{ path:"comments", populate:{ path:"replies" } }]
+            }
+        )
+    }
     async react(
         reaction: string,
         user: HydratedDocument<Iuser>,

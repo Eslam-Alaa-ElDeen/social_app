@@ -88,6 +88,26 @@ router.get(
     )
 );
 router.get(
+    "/myPosts",
+    authentication(TOKEN_TYPE.access),
+    authorization([RoleEnum.admin, RoleEnum.user]),
+    Validation(listSchema),
+    responseFormatter(
+        async (
+            req: express.Request,
+            res: express.Response,
+            next: express.NextFunction
+        ) => {
+            const data=await postService.myPosts(req.query,req.user as HydratedDocument<Iuser>)
+            return {
+                status: 200,
+                message: true,
+                data
+            };
+        }
+    )
+);
+router.get(
     "/get-post/:postId",
     authentication(TOKEN_TYPE.access),
     authorization([RoleEnum.admin, RoleEnum.user]),
