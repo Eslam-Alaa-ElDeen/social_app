@@ -384,27 +384,33 @@ class UserService {
         status: FollowStatus.pending,
         followerId,
       },
-      {
-        status: FollowStatus.accepted,
-      },
+      { status: FollowStatus.accepted },
     );
 
     if (!request) {
-      throw new NotFoundException(
-        "Follow request not found or already handled",
-      );
+      throw new NotFoundException("Follow request not found or already handled");
     }
+
+    const follower = new Types.ObjectId(followerId);
+
+    await notificationService.deleteNotification({
+      type: NotificationTypeEnum.followRequest,
+      sender: follower,
+      recipient: user._id,
+      target: follower,
+    });
 
     await notificationService.makeNotification({
       type: NotificationTypeEnum.followAccepted,
       sender: user._id,
-      recipient: new Types.ObjectId(followerId),
+      recipient: follower,
       body: `${user.fullName} accepted your follow request`,
       target: user._id,
       targetModel: NotificationTargetEnum.user,
       title: "Request accepted",
     });
   }
+
   async rejectRequest(
     { followerId }: { followerId: string },
     user: HydratedDocument<Iuser>,
@@ -416,10 +422,17 @@ class UserService {
     });
 
     if (!request) {
-      throw new NotFoundException(
-        "Follow request not found or already handled",
-      );
+      throw new NotFoundException("Follow request not found or already handled");
     }
+
+    const follower = new Types.ObjectId(followerId);
+
+    await notificationService.deleteNotification({
+      type: NotificationTypeEnum.followRequest,
+      sender: follower,
+      recipient: user._id,
+      target: follower,
+    });
   }
 
   ///////////////////////////////////////////
