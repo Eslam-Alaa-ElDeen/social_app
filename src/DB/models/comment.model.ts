@@ -60,40 +60,6 @@ commentSchema.virtual("replies",{
     ref:"Comment"
 })
 
-commentSchema.pre(["find","findOne","countDocuments"],async function(){
-    const query:any=this.getFilter();
-    if(query.paranoid!=false){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-})
-
-commentSchema.pre(["updateOne","updateMany","findOneAndUpdate"],async function(){
-    const query:any=this.getFilter();
-    const update=this.getUpdate() as any;
-
-    if(update.status==AccountStatusEnum.active){
-        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
-    }else if(update.status==AccountStatusEnum.archive){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-
-    if(!update.status && query.paranoid!=false){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-
-    this.setUpdate({
-        ...this.getUpdate(),
-        ...(update.status?{changeStatusAt:new Date()}:{})
-    })
-})
-
-commentSchema.pre(["deleteOne","deleteMany","findOneAndDelete"],async function(){
-    const query:any=this.getFilter();
-
-    if(!query.force){
-        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
-    }
-})
 
 export const commentModel =
     mongoose.models.Comment || mongoose.model<Icomment>("Comment", commentSchema);

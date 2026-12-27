@@ -45,40 +45,6 @@ const chatSchema=new Schema<Ichat>({
     toObject:{virtuals:true}
 })
 
-chatSchema.pre(["find","findOne","countDocuments"],async function(){
-    const query:any=this.getFilter();
-    if(query.paranoid!=false){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-})
-
-chatSchema.pre(["updateOne","updateMany","findOneAndUpdate"],async function(){
-    const query:any=this.getFilter();
-    const update=this.getUpdate() as any;
-
-    if(update.status==AccountStatusEnum.active){
-        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
-    }else if(update.status==AccountStatusEnum.archive){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-
-    if(!update.status && query.paranoid!=false){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-
-    this.setUpdate({
-        ...this.getUpdate(),
-        ...(update.status?{changeStatusAt:new Date()}:{})
-    })
-})
-
-chatSchema.pre(["deleteOne","deleteMany","findOneAndDelete"],async function(){
-    const query:any=this.getFilter();
-
-    if(!query.force){
-        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
-    }
-})
 
 export const chatModel=mongoose.models.Chat || mongoose.model<Ichat>("Chat",chatSchema)
 

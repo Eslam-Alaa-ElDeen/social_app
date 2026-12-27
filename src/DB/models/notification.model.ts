@@ -56,40 +56,6 @@ const notificationSchema = new mongoose.Schema<Inotification>(
 notificationSchema.index({ recipientId: 1, createdAt: -1 });
 notificationSchema.index({ recipientId: 1, isRead: 1 });
 
-notificationSchema.pre(["find","findOne","countDocuments"],async function(){
-    const query:any=this.getFilter();
-    if(query.paranoid!=false){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-})
-
-notificationSchema.pre(["updateOne","updateMany","findOneAndUpdate"],async function(){
-    const query:any=this.getFilter();
-    const update=this.getUpdate() as any;
-
-    if(update.status==AccountStatusEnum.active){
-        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
-    }else if(update.status==AccountStatusEnum.archive){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-
-    if(!update.status && query.paranoid!=false){
-        this.setQuery({...query,status:{$ne:AccountStatusEnum.archive}})
-    }
-
-    this.setUpdate({
-        ...this.getUpdate(),
-        ...(update.status?{changeStatusAt:new Date()}:{})
-    })
-})
-
-notificationSchema.pre(["deleteOne","deleteMany","findOneAndDelete"],async function(){
-    const query:any=this.getFilter();
-
-    if(!query.force){
-        this.setQuery({...query,status:{$eq:AccountStatusEnum.archive}})
-    }
-})
 
 export const notificationModel =
     mongoose.models.Notification || mongoose.model<Inotification>("Notification", notificationSchema);
