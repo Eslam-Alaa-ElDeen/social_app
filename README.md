@@ -238,7 +238,7 @@ sequenceDiagram
 ### 1. Clone and install
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Eslam-Alaa-ElDeen/social_app.git
 cd socail-app
 npm ci
 ```
