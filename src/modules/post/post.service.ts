@@ -200,8 +200,10 @@ class PostService {
             {page?:string,limit?:string,search?:string,populate?:any,sort?:string},
             user:HydratedDocument<Iuser>
         ){
-            const  data  = await this.postRepo.paginate(
-                    await this.getPrivacy(user),
+            const  data  = await this.postRepo.paginate({
+                    ...(await this.getPrivacy(user)),
+                    author: { $ne: user._id }
+                },
                 {
                     page:Math.max(1, Number(page) || 1),
                     limit:Math.min(50, Math.max(1, Number(limit) || 10)),
